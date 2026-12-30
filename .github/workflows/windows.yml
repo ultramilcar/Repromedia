@@ -1,0 +1,118 @@
+name: Windows
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FFMPEG: n8.1.4
+  MOTORES: motores-1
+
+jobs:
+  ffmpeg:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: ffmpeg.exe
+          key: ffmpeg-${{ env.FFMPEG }}-${{ hashFiles('herramientas/compilar-ffmpeg.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gcc-mingw-w64-x86-64 nasm
+          git clone -q --depth 1 -b "$FFMPEG" https://github.com/FFmpeg/FFmpeg "$RUNNER_TEMP/ff"
+          bash herramientas/compilar-ffmpeg.sh "$RUNNER_TEMP/ff" "$PWD/ffmpeg.exe" windows
+      - name: Archivos de prueba
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg imagemagick libheif-examples libheif-plugin-x265 python3-pil
+          bash herramientas/muestras.sh "$PWD/muestras"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg
+          path: |
+            ffmpeg.exe
+            muestras
+          retention-days: 3
+
+  windows:
+    needs: ffmpeg
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: ffmpeg, path: entrada }
+      - name: Motor mpv
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/motores | Out-Null
+          Copy-Item entrada/ffmpeg.exe dist/motores/
+          gh release download $env:MOTORES -p libmpv-2.dll -D dist/motores
+          if ($LASTEXITCODE -ne 0) {
+            # Primera vez: se toma la compilación LGPL y se guarda en este repositorio,
+            # para que las siguientes versiones usen siempre el mismo motor.
+            $ErrorActionPreference = 'Stop'
+            $r = gh api repos/zhongfly/mpv-winbuild/releases/latest | ConvertFrom-Json
+            $a = $r.assets | Where-Object { $_.name -match '^mpv-dev-lgpl-x86_64-\d.*\.7z$' } | Select-Object -First 1
+            if (-not $a) { $r.assets.name; throw 'No hay compilación LGPL de libmpv' }
+            Invoke-WebRequest $a.browser_download_url -OutFile mpv.7z
+            $h = 'sha256:' + (Get-FileHash mpv.7z -Algorithm SHA256).Hash.ToLower()
+            if ($a.digest -and $a.digest -ne $h) { throw 'La huella de libmpv no coincide' }
+            7z e mpv.7z -odist/motores libmpv-2.dll -y | Out-Null
+            gh release create $env:MOTORES dist/motores/libmpv-2.dll --prerelease --target $env:GITHUB_SHA --title 'Motor de reproducción' --notes "libmpv (LGPL) de $($a.name), https://github.com/zhongfly/mpv-winbuild. Lo usa la compilación; para instalar Repromedia vaya a la versión más reciente."
+          }
+          $global:LASTEXITCODE = 0
+          Get-ChildItem dist/motores | Format-Table Name, Length
+      - uses: Swatinem/rust-cache@v2
+      - name: Pruebas
+        env:
+          REPROMEDIA_MOTORES: ${{ github.workspace }}\dist\motores
+          REPROMEDIA_MUESTRAS: ${{ github.workspace }}\entrada\muestras
+        run: cargo test --release -- --include-ignored --nocapture --test-threads=1
+      - name: Compilar
+        run: cargo build --release
+      - name: Instalador
+        shell: pwsh
+        run: |
+          Copy-Item target/release/Repromedia.exe dist/
+          $v = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ($env:GITHUB_REF -like 'refs/tags/v*' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "La etiqueta no coincide con la versión $v" }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DVersion=$v" instalador/repromedia.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem salida | Format-Table Name, Length
+      - name: Probar instalado
+        shell: pwsh
+        run: herramientas/prueba.ps1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: capturas
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: salida/Repromedia-Instalador.exe
+          retention-days: 14
+      - name: Publicar
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $n = "publicaciones/$env:GITHUB_REF_NAME.md"
+          gh release create $env:GITHUB_REF_NAME salida/Repromedia-Instalador.exe --latest --title "Repromedia $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file $n

@@ -1,0 +1,13 @@
+Repromedia usa estos componentes, cada uno con su propia licencia:
+
+mpv / libmpv (libmpv-2.dll)  LGPL 2.1 o posterior   https://github.com/mpv-player/mpv
+   Compilación LGPL de https://github.com/zhongfly/mpv-winbuild
+FFmpeg (ffmpeg.exe)          LGPL 2.1 o posterior   https://github.com/FFmpeg/FFmpeg
+   Se compila sin cambios con herramientas/compilar-ffmpeg.sh del repositorio de Repromedia.
+Poppins                      SIL Open Font License 1.1   https://github.com/itfoundry/Poppins
+Phosphor Icons               MIT   https://github.com/phosphor-icons/core
+egui / eframe                MIT o Apache 2.0   https://github.com/emilk/egui
+image, resvg, lofty y otros  MIT o Apache 2.0   (lista completa en Cargo.lock)
+
+libmpv-2.dll y ffmpeg.exe están en la carpeta «motores» como archivos aparte y se pueden
+reemplazar por otra compilación compatible.
