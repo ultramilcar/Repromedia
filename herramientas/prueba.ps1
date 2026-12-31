@@ -70,6 +70,13 @@ $q = Abrir ''; Foto '01-primera-vez'; Cerrar $q
 '{"predeterminado_visto":true}' | Set-Content "$env:APPDATA\Repromedia\ajustes.json"
 $q = Abrir 'a.mp3'; Foto '02-audio'; Cerrar $q
 $q = Abrir 'Película ñandú.mp4'; Clic $q 400 300; Foto '03-video'
+# Las franjas alrededor del video llevan el gris del programa, no negro.
+$w = New-Object U+R; [U]::GetWindowRect($q.MainWindowHandle, [ref]$w) | Out-Null
+$f = New-Object System.Drawing.Bitmap "$cap\03-video.png"
+$xm = [int](($w.l + $w.r) / 2); $ym = [int](($w.t + $w.b) / 2)
+'Colores hacia abajo: ' + ((@(for ($y = $w.t + 34; $y -lt $w.b - 10; $y += 12) { $f.GetPixel($xm, $y).Name.Substring(2) }) | Select-Object -Unique) -join ' ')
+'Colores hacia la derecha: ' + ((@(for ($x = $w.l + 12; $x -lt $w.r - 12; $x += 12) { $f.GetPixel($x, $ym - 120).Name.Substring(2) }) | Select-Object -Unique) -join ' ')
+$f.Dispose()
 [System.Windows.Forms.SendKeys]::SendWait('e'); Start-Sleep 1; Foto '04-tramo'
 # Un segundo archivo de audio debe abrirse en la misma ventana.
 $z = Start-Process $exe "`"$m\a.flac`"" -PassThru
