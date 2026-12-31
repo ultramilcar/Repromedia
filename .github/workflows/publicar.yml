@@ -1,0 +1,29 @@
+name: Publicar
+
+# Se inicia a mano: Actions > Publicar > Run workflow.
+# Toma el instalador que ya se compiló y probó en main y lo publica con la versión de Cargo.toml.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if gh release view "v$v" >/dev/null 2>&1; then echo "::error::La versión $v ya está publicada"; exit 1; fi
+          r=$(gh run list -w windows.yml -c "$GITHUB_SHA" -s success -L 1 --json databaseId -q '.[0].databaseId')
+          if [ -z "$r" ]; then echo "::error::La compilación de Windows de este cambio todavía no termina bien"; exit 1; fi
+          gh run download "$r" -n instalador
+          gh release create "v$v" Repromedia-Instalador.exe --latest --target "$GITHUB_SHA" \
+            --title "Repromedia $v" --notes-file "publicaciones/v$v.md"

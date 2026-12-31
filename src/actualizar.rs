@@ -63,16 +63,26 @@ fn agente() -> ureq::Agent {
 
 /// `None` si ya se tiene la última versión.
 pub fn buscar() -> Result<Option<Nueva>, String> {
-    let sin_red = |_| "No se pudo consultar GitHub. Revise su conexión a internet.".to_string();
-    let t = agente()
-        .get(format!("https://api.github.com/repos/{REPO}/releases/latest"))
+    interpretar(&ultima(REPO)?, VERSION)
+}
+
+fn ultima(repo: &str) -> Result<String, String> {
+    let sin_red = |e: ureq::Error| {
+        match e {
+            ureq::Error::StatusCode(404) => "Todavía no hay versiones publicadas.",
+            ureq::Error::StatusCode(403 | 429) => "GitHub limitó las consultas por un rato. Intente en una hora.",
+            _ => "No se pudo consultar GitHub. Revise su conexión a internet.",
+        }
+        .to_string()
+    };
+    agente()
+        .get(format!("https://api.github.com/repos/{repo}/releases/latest"))
         .header("Accept", "application/vnd.github+json")
         .call()
         .map_err(sin_red)?
         .body_mut()
         .read_to_string()
-        .map_err(sin_red)?;
-    interpretar(&t, VERSION)
+        .map_err(sin_red)
 }
 
 fn interpretar(json: &str, actual: &str) -> Result<Option<Nueva>, String> {
@@ -156,5 +166,37 @@ mod pruebas {
     #[test]
     fn rechaza_otro_origen() {
         assert!(interpretar(&json("v2.0.0", "https://ejemplo.com/x.exe"), "1.0.0").is_err());
+    }
+
+    /// Con internet: consulta GitHub y descarga un archivo real comprobando su huella.
+    #[test]
+    #[ignore]
+    fn consulta_y_descarga() {
+        let t = match ultima("zhongfly/mpv-winbuild") {
+            Err(e) if e.contains("limitó") => return println!("omitida: {e}"), // límite compartido del servidor de pruebas
+            r => r.unwrap(),
+        };
+        assert!(interpretar(&t, "0.0.1").is_err(), "no trae nuestro instalador");
+        let t = agente()
+            .get(format!("https://api.github.com/repos/{REPO}/releases/tags/motores-1"))
+            .call()
+            .unwrap()
+            .body_mut()
+            .read_to_string()
+            .unwrap();
+        let p: Publicacion = serde_json::from_str(&t).unwrap();
+        let a = &p.assets[0];
+        let mut n = Nueva {
+            version: "1".into(),
+            notas: String::new(),
+            url: a.browser_download_url.clone(),
+            tam: a.size,
+            sha256: a.digest.clone().unwrap().replace("sha256:", ""),
+        };
+        let r = descargar(&n, |_| ()).unwrap();
+        assert_eq!(std::fs::metadata(&r).unwrap().len(), a.size);
+        n.sha256 = "0".repeat(64);
+        assert!(descargar(&n, |_| ()).is_err(), "una huella distinta debe rechazarse");
+        assert!(!r.exists());
     }
 }

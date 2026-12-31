@@ -81,6 +81,15 @@ $q = Abrir 'i.png' 3; Clic $q 400 300; Foto '06-imagen'
 [System.Windows.Forms.SendKeys]::SendWait('e'); Start-Sleep 1; Foto '07-editar-imagen'; Cerrar $q
 if (Test-Path "$env:APPDATA\Repromedia\ultimo-error.txt") { Get-Content "$env:APPDATA\Repromedia\ultimo-error.txt"; throw 'Hubo un fallo interno' }
 
+# ── Actualizar con el programa abierto ──
+$q = Abrir 'a.mp3' 3
+Start-Process salida\Repromedia-Instalador.exe '/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /ACTUALIZAR' -Wait
+Start-Sleep 5
+if (-not $q.HasExited) { throw 'La actualización no cerró la versión anterior' }
+$n = @(Get-Process Repromedia -ErrorAction SilentlyContinue)
+if ($n.Count -ne 1) { throw "Después de actualizar hay $($n.Count) ventanas" }
+Foto '08-actualizado'; Cerrar $n[0]; 'Actualización correcta'
+
 # ── Iconos y miniaturas en el Explorador ──
 Add-Type @'
 using System; using System.Text; using System.Runtime.InteropServices;

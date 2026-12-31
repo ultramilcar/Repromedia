@@ -22,6 +22,6 @@ Reproductor de video y audio y visor de imágenes para Windows, hecho en Rust: l
 
 ## Cómo se compila
 
-GitHub Actions compila y prueba cada cambio en Windows (`.github/workflows/windows.yml`). Una etiqueta `vX.Y.Z` publica el instalador, que es lo que consulta el botón «Buscar actualizaciones».
+GitHub Actions compila y prueba cada cambio en Windows (`.github/workflows/windows.yml`). Para publicar una versión se inicia a mano el flujo «Publicar»: sube el instalador ya probado, que es lo que consulta el botón «Buscar actualizaciones».
 
 Los motores son [mpv](https://github.com/mpv-player/mpv) y [FFmpeg](https://github.com/FFmpeg/FFmpeg), ambos con licencia LGPL; el detalle está en `licencias/`.
