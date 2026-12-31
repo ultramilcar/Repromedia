@@ -120,6 +120,18 @@ class Boveda(private val ctx: Context) {
         return SecretKeySpec(mac.doFinal(derivada), "AES")
     }
 
+    /** Cuántas vueltas da este teléfono en un cuarto de segundo, para que abrir la bóveda no se sienta lento. */
+    private fun medirVueltas(): Int {
+        val prueba = 10_000
+        val f = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        val mejor = (1..3).minOf {
+            val t = System.nanoTime()
+            f.generateSecret(PBEKeySpec("0000".toCharArray(), ByteArray(16), prueba, 256))
+            System.nanoTime() - t
+        }
+        return (prueba * 250_000_000L / mejor.coerceAtLeast(1)).coerceIn(VUELTAS_MIN, VUELTAS_MAX).toInt()
+    }
+
     private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.NO_WRAP)
     private fun deB64(s: String): ByteArray = Base64.decode(s, Base64.NO_WRAP)
 
@@ -137,9 +149,10 @@ class Boveda(private val ctx: Context) {
 
     private fun envolver(pin: String, llave: ByteArray, previo: JSONObject = JSONObject()) {
         val sal = ByteArray(16).also(azar::nextBytes)
-        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, llaveDelPin(pin, sal, VUELTAS, true)) }
+        val vueltas = medirVueltas()
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, llaveDelPin(pin, sal, vueltas, true)) }
         val envuelta = c.doFinal(llave)
-        previo.put("v", 1).put("sal", b64(sal)).put("vueltas", VUELTAS).put("iv", b64(c.iv)).put("llave", b64(envuelta))
+        previo.put("v", 1).put("sal", b64(sal)).put("vueltas", vueltas).put("iv", b64(c.iv)).put("llave", b64(envuelta))
             .put("fallos", 0).put("hasta", 0L)
         escribir(archivoLlave, previo.toString().toByteArray())
     }
@@ -463,7 +476,8 @@ class Boveda(private val ctx: Context) {
     companion object {
         private const val ALIAS_PIN = "repromedia_boveda_pin"
         private const val ALIAS_HUELLA = "repromedia_boveda_huella"
-        private const val VUELTAS = 210_000
+        private const val VUELTAS_MIN = 60_000L
+        private const val VUELTAS_MAX = 600_000L
         private const val BLOQUE = 1 shl 18
         private const val LIBRES = 5
         private const val ESPERA_MAX = 3600L

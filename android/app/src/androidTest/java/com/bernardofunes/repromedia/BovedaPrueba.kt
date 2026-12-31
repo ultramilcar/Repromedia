@@ -105,7 +105,10 @@ class BovedaPrueba {
     @Test
     fun cambiaElPinYFrenaLosIntentos() = runBlocking {
         val b = Boveda(ctx)
+        val t = System.nanoTime()
         b.crear("1234")
+        val vueltas = org.json.JSONObject(File(ctx.filesDir, "boveda/llave.json").readText()).getInt("vueltas")
+        android.util.Log.i("Prueba", "crear la bóveda: ${(System.nanoTime() - t) / 1_000_000} ms, $vueltas vueltas")
         assertEquals(Boveda.Apertura.Bien, b.cambiarPin("1234", "987654"))
         b.cerrar()
         val c = Boveda(ctx)

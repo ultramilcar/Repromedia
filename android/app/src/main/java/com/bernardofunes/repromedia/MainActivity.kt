@@ -24,7 +24,7 @@ import kotlinx.coroutines.CompletableDeferred
 import javax.crypto.Cipher
 
 class MainActivity : ComponentActivity() {
-    private val modelo: Modelo by viewModels()
+    val modelo: Modelo by viewModels()
     val acciones by lazy { Acciones(this, modelo) }
 
     private var respuesta: CompletableDeferred<Boolean>? = null

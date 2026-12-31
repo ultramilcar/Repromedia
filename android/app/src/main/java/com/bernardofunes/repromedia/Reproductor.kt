@@ -155,6 +155,9 @@ fun Reproductor(
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
+    // No sigue sonando detrás del PIN de la bóveda ni mientras se guarda algo.
+    val tapado = act.modelo.paraBoveda != null || act.modelo.tarea != null
+    LaunchedEffect(tapado) { if (tapado) player.pause() }
     LaunchedEffect(player) {
         while (true) {
             pos = player.currentPosition
