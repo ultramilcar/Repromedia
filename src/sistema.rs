@@ -232,6 +232,20 @@ mod win {
         fijar(DWMWA_TEXT_COLOR, 0x00ABA89B);
     }
 
+    /// Área libre de la pantalla principal (sin la barra de tareas), en puntos.
+    pub fn area_libre() -> Option<[f32; 4]> {
+        use windows::Win32::Foundation::RECT;
+        use windows::Win32::UI::HiDpi::GetDpiForSystem;
+        use windows::Win32::UI::WindowsAndMessaging::{SPI_GETWORKAREA, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW};
+        let mut r = RECT::default();
+        unsafe {
+            let nada = SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0);
+            SystemParametersInfoW(SPI_GETWORKAREA, 0, Some(&mut r as *mut RECT as *mut _), nada).ok()?;
+            let e = GetDpiForSystem() as f32 / 96.0;
+            Some([r.left as f32 / e, r.top as f32 / e, (r.right - r.left) as f32 / e, (r.bottom - r.top) as f32 / e])
+        }
+    }
+
     fn tubo() -> String {
         let u: String =
             std::env::var("USERNAME").unwrap_or_default().chars().map(|c| if c.is_alphanumeric() { c } else { '_' }).collect();
@@ -321,6 +335,9 @@ mod otro {
         Err("no disponible".into())
     }
     pub fn vestir_ventana(_: isize) {}
+    pub fn area_libre() -> Option<[f32; 4]> {
+        None
+    }
     pub fn enviar_a_abierta(_: &Path) -> bool {
         false
     }

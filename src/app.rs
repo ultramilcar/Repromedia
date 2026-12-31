@@ -283,7 +283,18 @@ impl App {
     fn acomodar_ventana(&mut self, tipo: Tipo) {
         let libre = self.ctx.input(|i| !i.viewport().maximized.unwrap_or(false) && !i.viewport().fullscreen.unwrap_or(false));
         if libre {
-            let t = if tipo == Tipo::Audio { TAM_AUDIO } else { TAM_NORMAL };
+            let mut t = if tipo == Tipo::Audio { TAM_AUDIO } else { TAM_NORMAL };
+            if let Some([x, y, w, h]) = sistema::area_libre() {
+                t = t.min(vec2(w - 24.0, h - 56.0));
+                // Si al crecer se saldría de la pantalla principal, se vuelve a centrar.
+                if let Some(o) = self.ctx.input(|i| i.viewport().outer_rect) {
+                    let pantalla = Rect::from_min_size(egui::pos2(x, y), vec2(w, h));
+                    if pantalla.contains(o.min) && !pantalla.contains_rect(Rect::from_min_size(o.min, t + vec2(0.0, 40.0))) {
+                        let p = pantalla.min + ((pantalla.size() - t - vec2(0.0, 40.0)) / 2.0).max(Vec2::ZERO);
+                        self.ctx.send_viewport_cmd(ViewportCommand::OuterPosition(p));
+                    }
+                }
+            }
             self.ctx.send_viewport_cmd(ViewportCommand::InnerSize(t));
         }
     }

@@ -43,15 +43,27 @@ fn main() {
     let preguntar = tiene("--predeterminado");
     let icono = image::load_from_memory(include_bytes!("../recursos/app_simple.png")).unwrap().into_rgba8();
     let tam = if tipo == Some(Tipo::Audio) { app::TAM_AUDIO } else { app::TAM_NORMAL };
+    // En pantallas pequeñas o con escala alta, la ventana debe caber sobre la barra de tareas.
+    const TITULO: f32 = 40.0;
+    let mut sitio = None;
+    let mut tam = tam;
+    if let Some([x, y, w, h]) = sistema::area_libre() {
+        tam = tam.min(egui::vec2(w - 24.0, h - TITULO - 16.0)).max(egui::vec2(540.0, 340.0));
+        sitio = Some(egui::pos2(x + (w - tam.x) / 2.0, y + ((h - tam.y - TITULO) / 2.0).max(0.0)));
+    }
+    let mut ventana = egui::ViewportBuilder::default();
+    if let Some(p) = sitio {
+        ventana = ventana.with_position(p);
+    }
     let opciones = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
+        viewport: ventana
             .with_title("Repromedia")
             .with_app_id("repromedia")
             .with_inner_size(tam)
             .with_min_inner_size([540.0, 340.0])
             .with_drag_and_drop(true)
             .with_icon(egui::IconData { width: icono.width(), height: icono.height(), rgba: icono.into_raw() }),
-        centered: true,
+        centered: sitio.is_none(),
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };

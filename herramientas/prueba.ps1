@@ -82,16 +82,32 @@ $q = Abrir 'i.png' 3; Clic $q 400 300; Foto '06-imagen'
 if (Test-Path "$env:APPDATA\Repromedia\ultimo-error.txt") { Get-Content "$env:APPDATA\Repromedia\ultimo-error.txt"; throw 'Hubo un fallo interno' }
 
 # ── Iconos y miniaturas en el Explorador ──
-foreach ($e in 'mp4', 'mkv', 'avi', 'mp3', 'm4a', 'wav', 'png', 'jpg', 'gif', 'webp') {
-  New-Item "$c\.$e" -Force -Value "Repromedia.$e" | Out-Null
+Add-Type @'
+using System; using System.Text; using System.Runtime.InteropServices;
+public static class A {
+  [DllImport("shlwapi.dll", CharSet=CharSet.Unicode)] static extern int AssocQueryStringW(int f, int s, string a, string e, StringBuilder o, ref int n);
+  public static string Q(int s, string a) { var o = new StringBuilder(1024); int n = 1024; int r = AssocQueryStringW(0, s, a, null, o, ref n); return r == 0 ? o.ToString() : "0x" + r.ToString("x"); }
 }
-& $exe --registrar | Out-Null
+'@
+$ext = 'mp4', 'mkv', 'avi', 'mp3', 'm4a', 'wav', 'png', 'jpg', 'webp', 'bmp'
+foreach ($e in $ext) {
+  # En este equipo de pruebas se simula que el usuario ya eligió Repromedia.
+  Remove-Item "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.$e" -Recurse -Force -ErrorAction SilentlyContinue
+  New-Item "$c\.$e" -Force | Out-Null
+  Set-ItemProperty "$c\.$e" '(default)' "Repromedia.$e"
+}
+Start-Process $exe '--registrar' -Wait
+Get-Process explorer | Stop-Process -Force; Start-Sleep 4
+if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 4 }
+foreach ($e in 'mp4', 'mp3', 'png', 'webp', 'flv', 'tga') {
+  "{0}: progid={1} tipo={2} icono={3} abre={4}" -f $e, [A]::Q(20, ".$e"), [A]::Q(3, ".$e"), [A]::Q(15, ".$e"), [A]::Q(2, ".$e")
+}
 $v = "$raiz\vista"; New-Item -ItemType Directory -Force $v | Out-Null
-Copy-Item "$m\Película ñandú.mp4", "$m\v.mkv", "$m\v.avi", "$m\a.mp3", "$m\a.m4a", "$m\a.wav", "$m\i.png", "$m\i.jpg", "$m\i.webp" $v
+Copy-Item "$m\Película ñandú.mp4", "$m\v.mkv", "$m\v.avi", "$m\v.flv", "$m\a.mp3", "$m\a.m4a", "$m\a.wav", "$m\a.flac", "$m\i.png", "$m\i.jpg", "$m\i.webp", "$m\i.bmp", "$m\i.tga" $v
 $sh = New-Object -ComObject Shell.Application
-$sh.Open($v); Start-Sleep 5
+$sh.Open($v); Start-Sleep 6
 $w = $sh.Windows() | Where-Object { $_.LocationURL -like '*vista*' } | Select-Object -First 1
-if ($w) { $w.Document.CurrentViewMode = 1; $w.Document.IconSize = 128; $w.Left = 0; $w.Top = 0; $w.Width = 1000; $w.Height = 740 }
+if ($w) { $w.Left = 0; $w.Top = 0; $w.Width = 1020; $w.Height = 730; $w.Document.CurrentViewMode = 1; $w.Document.IconSize = 128 }
 Start-Sleep 12; Foto '08-explorador'
 if ($w) { $w.Document.CurrentViewMode = 4; Start-Sleep 3; Foto '09-explorador-lista'; $w.Quit() }
 
