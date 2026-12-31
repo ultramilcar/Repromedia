@@ -160,9 +160,19 @@ class Recorrido {
         SystemClock.sleep(120)
         d.takeScreenshot(File(salida, "10-doble-toque.png"))
         SystemClock.sleep(900)
+        // El emulador cargado puede entregar los dos toques muy separados; entonces no es un doble toque y se repite.
+        fun insistir(x: Int, tiempo: String) {
+            repeat(3) {
+                if (d.wait(Until.hasObject(By.text(java.util.regex.Pattern.compile(tiempo))), 2_500)) return
+                doble(x)
+                SystemClock.sleep(900)
+            }
+        }
+        insistir(c.x, "0:(1[5-9]|2[0-4])")
         ver(By.text(java.util.regex.Pattern.compile("0:(1[5-9]|2[0-4])"))) // avanzó 15 segundos
         doble(d.displayWidth / 5)
         SystemClock.sleep(900)
+        insistir(d.displayWidth / 5, "0:0\\d")
         ver(By.text(java.util.regex.Pattern.compile("0:0\\d"))) // y los retrocedió
         tocar("Silenciar")
         ver(By.desc("Activar sonido"))
