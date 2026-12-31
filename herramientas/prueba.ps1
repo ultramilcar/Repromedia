@@ -110,16 +110,15 @@ foreach ($e in 'mp4', 'mp3', 'png', 'webp', 'flv', 'tga') {
 $v = "$raiz\vista"; New-Item -ItemType Directory -Force $v | Out-Null
 Copy-Item "$m\Película ñandú.mp4", "$m\v.mkv", "$m\v.avi", "$m\v.flv", "$m\a.mp3", "$m\a.m4a", "$m\a.wav", "$m\a.flac", "$m\i.png", "$m\i.jpg", "$m\i.webp", "$m\i.bmp", "$m\i.tga", "$m\i.gif" $v
 Copy-Item "$m\i.jfif", "$m\v.webm", "$m\v.f4v" $v
-# Audio con carátula: «control» muestra lo que haría Windows por su cuenta; el .m4b debe verse con el icono de audio.
-Copy-Item "$m\caratula.m4a" "$v\con carátula.m4b"; Copy-Item "$m\caratula.m4a" "$v\control.rmctl"
-$l = 'Registry::HKEY_LOCAL_MACHINE\Software\Classes'
-New-Item "$l\.rmctl" -Force -Value 'Control.rmctl' | Out-Null; Set-ItemProperty "$l\.rmctl" PerceivedType audio
-New-Item "$l\Control.rmctl" -Force -Value 'Control' | Out-Null
+# Audio con carátula: debe verse con el icono de audio.
+Copy-Item "$m\caratula.m4a" "$v\con carátula.m4b"
 $ph = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\PropertySystem\PropertyHandlers'
-$h = (Get-ItemProperty "$ph\.m4a").'(default)'; "manejador m4a: $h"
-foreach ($e in '.m4b', '.rmctl') { New-Item "$ph\$e" -Force -Value $h | Out-Null }
-"m4b: {0}" -f [A]::Q(20, '.m4b'); "webm: {0}" -f [A]::Q(20, '.webm'); "jfif: {0}" -f [A]::Q(20, '.jfif')
-Get-ChildItem Registry::HKEY_CLASSES_ROOT\SystemFileAssociations\audio, Registry::HKEY_CLASSES_ROOT\SystemFileAssociations\image, Registry::HKEY_CLASSES_ROOT\SystemFileAssociations\.webp, Registry::HKEY_CLASSES_ROOT\SystemFileAssociations\.mp4 -Recurse -ErrorAction SilentlyContinue | Where-Object Name -match 'E357FCCD|BB2E617C' | ForEach-Object { "$($_.Name) = $($_.GetValue(''))" }
+New-Item "$ph\.m4b" -Force -Value (Get-ItemProperty "$ph\.m4a").'(default)' | Out-Null
+# Este Windows reserva MP4 y JPG para sus programas; dos extensiones inventadas usan las reglas de Repromedia para esos tipos.
+$l = 'Registry::HKEY_LOCAL_MACHINE\Software\Classes'
+New-Item "$l\.rmfoto" -Force -Value 'Repromedia.jpg' | Out-Null; New-Item "$l\.rmvideo" -Force -Value 'Repromedia.mp4' | Out-Null
+New-Item "$ph\.rmvideo" -Force -Value (Get-ItemProperty "$ph\.mp4").'(default)' | Out-Null
+Copy-Item "$m\i.jpg" "$v\0 foto.rmfoto"; Copy-Item "$m\Película ñandú.mp4" "$v\0 video.rmvideo"
 $sh = New-Object -ComObject Shell.Application
 $sh.Open($v); Start-Sleep 6
 $w = $sh.Windows() | Where-Object { $_.LocationURL -like '*vista*' } | Select-Object -First 1

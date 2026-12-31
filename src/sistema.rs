@@ -81,11 +81,11 @@ mod win {
                     // Miniatura limpia, sin marco de película ni sombra.
                     k.set_u32("Treatment", 0)?;
                     if tipo == Tipo::Audio {
-                        // Audio: nunca carátula, siempre su icono. Un proveedor vacío
-                        // detiene la búsqueda de miniatura del Explorador.
+                        // Audio: nunca carátula, siempre su icono. Windows la busca aunque la clave esté
+                        // vacía; con el generador de fotos, que no lee audio, se queda en el icono.
                         k.set_string("TypeOverlay", "")?;
-                        k.create(r"ShellEx\{E357FCCD-A995-4576-B01F-234630154E96}")?.set_string("", "")?;
-                        k.create(r"ShellEx\{BB2E617C-0920-11D1-9A0B-00C04FC2D6C1}")?.set_string("", "")?;
+                        k.create(r"ShellEx\{E357FCCD-A995-4576-B01F-234630154E96}")?
+                            .set_string("", "{C7657C4A-9F68-40FA-A4DF-96BC08EB3551}")?;
                     } else {
                         // Video e imagen: miniatura con el icono en la esquina inferior derecha.
                         k.set_string("TypeOverlay", &ico)?;
