@@ -149,7 +149,7 @@ object Actualizador {
     }
 
     /** Android verifica además que la actualización tenga la misma firma que la aplicación instalada. */
-    private fun instalar(ctx: Context, f: File) {
+    internal fun instalar(ctx: Context, f: File) {
         val i = ctx.packageManager.packageInstaller
         val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         p.setAppPackageName(ctx.packageName)

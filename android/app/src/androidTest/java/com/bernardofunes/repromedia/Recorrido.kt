@@ -12,6 +12,7 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
@@ -250,6 +251,24 @@ class Recorrido {
         SystemClock.sleep(1200)
         ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         ver(By.text("Escriba su PIN"))
+
+        // Cambiar el PIN
+        tocar("Ajustes")
+        tocarTexto("Cambiar el PIN")
+        ver(By.text("Escriba su PIN actual"))
+        pin("2580")
+        ver(By.text("Escriba el PIN nuevo"))
+        pin("14703")
+        ver(By.text("Repita el PIN nuevo"))
+        pin("14703")
+        ver(By.text("PIN cambiado"))
+        foto("26-pin-cambiado")
+        tocar("Atrás")
+        ver(By.text("Escriba su PIN"))
+        pin("2580")
+        ver(By.textContains("PIN incorrecto"))
+        pin("14703")
+        ver(By.text("2 archivos protegidos"))
     }
 
     @Test
@@ -276,5 +295,27 @@ class Recorrido {
         SystemClock.sleep(1500)
         foto("25-papelera")
         assertTrue("la papelera no muestra lo eliminado", d.hasObject(By.descStartsWith("Imagen de ")))
+    }
+
+    @Test
+    fun f_sustituirImagen() {
+        tocar("Imágenes")
+        SystemClock.sleep(900)
+        val antes = Galeria.leer(ctx, false)
+        todos(By.descStartsWith("Imagen de ")).first().click()
+        tocar("Editar")
+        tocar("Rotar a la izquierda")
+        SystemClock.sleep(500)
+        tocarTexto("Sustituir")
+        permitir()
+        ver(By.textContains("Original sustituido"), 20_000)
+        foto("27-sustituido")
+        val despues = Galeria.leer(ctx, false)
+        assertEquals(antes.size, despues.size)
+        // Mismo nombre, medidas giradas y el original en la papelera.
+        val nuevo = despues.first { n -> antes.none { it.id == n.id } }
+        val viejo = antes.first { v -> despues.none { it.id == v.id } }
+        assertEquals(viejo.nombre, nuevo.nombre)
+        assertEquals(viejo.ancho to viejo.alto, nuevo.alto to nuevo.ancho)
     }
 }

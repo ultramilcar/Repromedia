@@ -46,11 +46,23 @@ done
 adb logcat -d > "$sal/registro.txt"; grep -E "FATAL|E AndroidRuntime|Prueba |repromedia.*Exception" "$sal/registro.txt" | tail -60
 adb shell dumpsys meminfo $P | grep -E "TOTAL PSS" | head -1
 
+echo "── Actualización sobre la propia aplicación ──"
+fecha() { adb shell dumpsys package $P | grep -m1 lastUpdateTime; }
+adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; antes="$(fecha)"; sleep 1
+adb shell am instrument -w -e class $P.Instalacion $P.test/androidx.test.runner.AndroidJUnitRunner | tail -8; sleep 6
+if [ "$antes" != "$(fecha)" ]; then echo "Instalada encima: bien"; else echo "No se instaló"; fallo=1; fi
+
 echo "── Versión final (reducida) ──"
 adb uninstall $P.test >/dev/null; adb uninstall $P >/dev/null
-ls -la app/build/outputs/apk/release/; adb install -r "$final" || exit 1
+adb install -r "$final" || exit 1
 for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO ACCESS_MEDIA_LOCATION; do adb shell pm grant $P android.permission.$x; done
-adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "TotalTime|Error"; sleep 5; adb exec-out screencap -p > "$sal/30-final.png"
-adb shell input tap 540 $(( $(adb shell wm size | grep -oE "[0-9]+$") * 47 / 100 )); sleep 4; adb exec-out screencap -p > "$sal/31-final-video.png"
-adb shell pidof $P >/dev/null || { echo "La versión final se cerró"; adb logcat -d | grep -A25 FATAL | head -60; fallo=1; }
+adb logcat -c
+python3 herramientas/final.py "$sal" || fallo=1
+python3 - "$sal/32-final-protegida.png" <<'PY' || fallo=1
+import subprocess, sys
+# Con la pantalla protegida, la captura sale en negro.
+b = subprocess.run(["ffmpeg", "-v", "error", "-i", sys.argv[1], "-vf", "crop=iw*0.8:ih*0.6,scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+print("Captura de la bóveda:", list(b)); sys.exit(0 if len(b) == 0 or max(b) < 4 else "La bóveda se puede capturar")
+PY
+adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -60
 exit $fallo
