@@ -155,6 +155,8 @@ class BovedaPrueba {
             r.release()
             android.util.Log.i("Prueba", "${m.nombre}: $d ms, ${f.length()} bytes")
             assertTrue("${m.nombre} dura $d", abs(d - 4_000) < 2_300)
+            // prueba.sh compara el primer y el último cuadro con los del original.
+            f.copyTo(File(File(ctx.getExternalFilesDir(null), "cortes").apply { mkdirs() }, m.nombre), true)
             f.delete()
         }
     }

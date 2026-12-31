@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -39,8 +40,20 @@ class Recorrido {
         return o ?: throw AssertionError("No aparece $s")
     }
 
-    private fun tocar(desc: String) = ver(By.desc(desc)).click()
-    private fun tocarTexto(t: String) = ver(By.text(t)).click()
+    /** Si la pantalla se redibuja justo antes del toque, se vuelve a buscar. */
+    private fun tocar(s: BySelector) {
+        repeat(4) {
+            try {
+                return ver(s).click()
+            } catch (_: StaleObjectException) {
+                SystemClock.sleep(250)
+            }
+        }
+        ver(s).click()
+    }
+
+    private fun tocar(desc: String) = tocar(By.desc(desc))
+    private fun tocarTexto(t: String) = tocar(By.text(t))
 
     private fun permitir() {
         val b = d.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("Allow|Permitir|Move to trash|Delete", java.util.regex.Pattern.CASE_INSENSITIVE)).clickable(true)), 12_000)

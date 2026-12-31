@@ -1,7 +1,7 @@
 #!/bin/bash
 # Prueba completa en el emulador. Uso: prueba.sh <carpeta de capturas>
 set -uo pipefail
-sal="$1"; mkdir -p "$sal"; P=com.bernardofunes.repromedia
+sal="$1"; final="$2"; mkdir -p "$sal"; P=com.bernardofunes.repromedia
 adb wait-for-device; adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
 adb shell settings put global window_animation_scale 1; adb shell settings put system screen_off_timeout 1800000
 adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1
@@ -35,12 +35,20 @@ for c in BovedaPrueba Recorrido; do
   grep -q "^OK (" "$RUNNER_TEMP/$c.txt" || fallo=1
 done
 adb pull /sdcard/Android/data/$P/files/capturas/. "$sal/" >/dev/null 2>&1
-adb logcat -d | grep -E "AndroidRuntime|FATAL|Prueba |repromedia.*Exception" | tail -60
+echo "── Cortes de 0:03 a 0:07 ──"
+adb pull /sdcard/Android/data/$P/files/cortes "$RUNNER_TEMP/" >/dev/null 2>&1
+for f in "$RUNNER_TEMP"/cortes/*; do
+  n="$(basename "$f")"; o="$(find "$m" -name "$n")"
+  echo "$n: $(ffprobe -v error -show_entries stream=codec_type,start_time,duration -of csv=p=0 "$f" | tr '\n' ' ')"
+  $F -i "$f" -frames:v 1 "$RUNNER_TEMP/a.png"; $F -ss 3 -i "$o" -frames:v 1 "$RUNNER_TEMP/b.png"
+  echo "   primer cuadro: $(ffmpeg -hide_banner -i "$RUNNER_TEMP/a.png" -i "$RUNNER_TEMP/b.png" -lavfi psnr -f null - 2>&1 | grep -oE "average:[^ ]+")  cuadros: $(ffmpeg -hide_banner -i "$f" -map 0:v -f null - 2>&1 | grep -oE "frame= *[0-9]+" | tail -1)"
+done
+adb logcat -d | grep -E "FATAL|E AndroidRuntime|Prueba |repromedia.*Exception" | tail -60
 adb shell dumpsys meminfo $P | grep -E "TOTAL PSS" | head -1
 
 echo "── Versión final (reducida) ──"
 adb uninstall $P.test >/dev/null; adb uninstall $P >/dev/null
-ls -la app/build/outputs/apk/release/; adb install -r "$2" || exit 1
+ls -la app/build/outputs/apk/release/; adb install -r "$final" || exit 1
 for x in READ_MEDIA_IMAGES READ_MEDIA_VIDEO ACCESS_MEDIA_LOCATION; do adb shell pm grant $P android.permission.$x; done
 adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "TotalTime|Error"; sleep 5; adb exec-out screencap -p > "$sal/30-final.png"
 adb shell input tap 540 $(( $(adb shell wm size | grep -oE "[0-9]+$") * 47 / 100 )); sleep 4; adb exec-out screencap -p > "$sal/31-final-video.png"

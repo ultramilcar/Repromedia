@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 
-private val ALTO = 66.dp
+private val ALTO = 73.dp
 private val SALIENTE = 20.dp
 
 /** Alto total de la barra sin contar la zona de los botones del teléfono. */

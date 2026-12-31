@@ -8,9 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -114,8 +112,8 @@ fun EditorImagen(modelo: Modelo, m: Medio) {
                 Util(Ico.GirarDer, "Derecha", false, "Rotar a la derecha") { dar(Paso.GirarDerecha) }
             }
             Row(
-                Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+                Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 14.dp),
+                horizontalArrangement = if (herramienta == Herramienta.Marco) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (herramienta == Herramienta.Marco) {
                     EdicionImagen.COLORES.forEachIndexed { i, c ->
@@ -128,7 +126,7 @@ fun EditorImagen(modelo: Modelo, m: Medio) {
                     Box(Modifier.width(1.dp).height(24.dp).background(Paleta.Relieve))
                     listOf("Delgado", "Medio", "Grueso").forEachIndexed { i, n ->
                         Box(
-                            Modifier.size(38.dp).toque(descripcion = n) { grosor = i }.clip(RoundedCornerShape(12.dp))
+                            Modifier.size(36.dp).toque(descripcion = n) { grosor = i }.clip(RoundedCornerShape(12.dp))
                                 .background(if (i == grosor) Paleta.Relieve else Color.Transparent),
                             contentAlignment = Alignment.Center,
                         ) { Box(Modifier.width(20.dp).height(listOf(1.5.dp, 3.dp, 6.dp)[i]).clip(CircleShape).background(Paleta.Claro)) }
