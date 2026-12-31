@@ -48,10 +48,10 @@ import androidx.compose.ui.unit.sp
 
 /** Paleta oficial de Repromedia: negro, blanco y grises. Diseño plano, con bordes finos y sin sombras. */
 object Paleta {
-    val Fondo = Color(0xFF0A0A0A)
-    val Panel = Color(0xFF171717)
-    val Relieve = Color(0xFF2E2E2E)
-    val Gris = Color(0xFF555555)
+    val Fondo = Color(0xFF222222)
+    val Panel = Color(0xFF2E2E2E)
+    val Relieve = Color(0xFF555555)
+    val Gris = Color(0xFF858585)
     val Suave = Color(0xFFB5B5B5)
     val Claro = Color(0xFFF5F5F3)
 }

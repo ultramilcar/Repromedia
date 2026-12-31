@@ -35,7 +35,7 @@ impl App {
             }
         });
         if self.ctx.input(|i| !i.raw.hovered_files.is_empty()) {
-            ui.painter().rect_filled(r, 0, Color32::from_black_alpha(150));
+            ui.painter().rect_filled(r, 0, con_alfa(FONDO, 190));
             ui.painter().rect_stroke(r.shrink(18.0), 22, Stroke::new(2.0, SUAVE), StrokeKind::Inside);
             ui.painter().text(r.center(), Align2::CENTER_CENTER, "Suelte para abrir", negrita(22.0), CLARO);
         }
@@ -659,7 +659,7 @@ impl App {
             Herramienta::Recortar => {
                 let q = Rect::from_min_max(a_pant(e.recorte.min), a_pant(e.recorte.max));
                 // Lo que queda fuera se oscurece.
-                let osc = Color32::from_black_alpha(165);
+                let osc = con_alfa(FONDO, 185);
                 for z in [
                     Rect::from_min_max(caja.min, pos2(caja.right(), q.top())),
                     Rect::from_min_max(pos2(caja.left(), q.bottom()), caja.max),
@@ -989,7 +989,7 @@ impl App {
         let mut cerrar = false;
         let mut otro: Option<Dialogo> = None;
         let mut descargar = None;
-        let m = egui::Modal::new(egui::Id::unique("dialogo")).frame(marco).backdrop_color(Color32::from_black_alpha(150)).show(&ctx, |ui| {
+        let m = egui::Modal::new(egui::Id::unique("dialogo")).frame(marco).backdrop_color(con_alfa(FONDO, 190)).show(&ctx, |ui| {
             ui.set_width(440.0f32.min(ctx.content_rect().width() - 90.0));
             ui.spacing_mut().item_spacing.y = 10.0;
             match &d {

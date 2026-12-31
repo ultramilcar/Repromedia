@@ -1,0 +1,1 @@
+- Fondos en gris oscuro en lugar de negro profundo, también en el icono de la aplicación.
