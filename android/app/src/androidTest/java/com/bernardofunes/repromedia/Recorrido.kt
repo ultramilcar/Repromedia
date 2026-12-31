@@ -264,6 +264,8 @@ class Recorrido {
         ver(By.text("PIN cambiado"))
         foto("26-pin-cambiado")
         tocar("Atrás")
+        ver(By.text("2 archivos protegidos")) // ya demostró que sabe el PIN
+        tocar("Cerrar la bóveda")
         ver(By.text("Escriba su PIN"))
         pin("2580")
         ver(By.textContains("PIN incorrecto"))
