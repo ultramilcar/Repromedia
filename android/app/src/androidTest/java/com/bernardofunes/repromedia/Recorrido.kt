@@ -35,7 +35,12 @@ class Recorrido {
     }
 
     private fun ver(s: BySelector, ms: Long = 12_000): UiObject2 {
-        val o = d.wait(Until.findObject(s), ms)
+        val fin = SystemClock.uptimeMillis() + ms
+        var o = d.wait(Until.findObject(s), 2_000)
+        while (o == null && SystemClock.uptimeMillis() < fin) {
+            ins.uiAutomation.clearCache() // el emulador a veces se queda con datos viejos de la pantalla
+            o = d.wait(Until.findObject(s), 1_500)
+        }
         if (o == null) {
             val n = "error-${Throwable().stackTrace.firstOrNull { it.methodName.getOrNull(1) == '_' }?.methodName}"
             foto(n)
@@ -85,9 +90,9 @@ class Recorrido {
     }
 
     private fun permitir() {
-        val b = d.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("Allow|Permitir|Move to trash|Delete", java.util.regex.Pattern.CASE_INSENSITIVE)).clickable(true)), 12_000)
-        if (b == null) foto("error-permiso")
-        b!!.click()
+        val t = SystemClock.uptimeMillis()
+        ver(By.text(java.util.regex.Pattern.compile("Allow|Permitir", java.util.regex.Pattern.CASE_INSENSITIVE)).clickable(true), 45_000).click()
+        android.util.Log.i("Prueba", "confirmación de Android tras ${SystemClock.uptimeMillis() - t} ms")
     }
 
     @Before

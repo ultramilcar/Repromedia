@@ -43,7 +43,7 @@ for f in "$RUNNER_TEMP"/cortes/*; do
   { $F -i "$f" -frames:v 1 "$RUNNER_TEMP/a.png"; $F -ss 3 -i "$o" -frames:v 1 "$RUNNER_TEMP/b.png"; } 2>/dev/null
   echo "   primer cuadro: $(ffmpeg -hide_banner -i "$RUNNER_TEMP/a.png" -i "$RUNNER_TEMP/b.png" -lavfi psnr -f null - 2>&1 | grep -oE "average:[^ ]+")  cuadros: $(ffmpeg -hide_banner -i "$f" -map 0:v -f null - 2>&1 | grep -oE "frame= *[0-9]+" | tail -1)"
 done
-adb logcat -d | grep -E "FATAL|E AndroidRuntime|Prueba |repromedia.*Exception" | tail -60
+adb logcat -d > "$sal/registro.txt"; grep -E "FATAL|E AndroidRuntime|Prueba |repromedia.*Exception" "$sal/registro.txt" | tail -60
 adb shell dumpsys meminfo $P | grep -E "TOTAL PSS" | head -1
 
 echo "── Versión final (reducida) ──"
