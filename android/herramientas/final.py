@@ -84,6 +84,13 @@ busca("Sacar")
 print("Bóveda de la versión final: bien")
 
 adb("shell", "am", "force-stop", P)
+def videos():
+    # Los que aún se escriben llevan el prefijo .pending
+    r = adb("shell", "find", "/sdcard/DCIM", "/sdcard/Movies", "-type", "f", "-name", "'*.m*'", "-size", "+20k").decode().splitlines()
+    return {f for f in r if ".pending" not in f and ".trashed" not in f}
+
+
+antes = videos()
 abrir()
 toca("Video de .*")
 time.sleep(4)
@@ -95,5 +102,10 @@ for _ in range(6):
         break
     adb("shell", "input", "tap", "540", "500")
 toca("Guardar copia")
-busca("Guardado como copia")
+fin = time.time() + 60
+while not videos() - antes and time.time() < fin:
+    time.sleep(1)
+if len(videos() - antes) != 1:
+    foto("error-final")
+    sys.exit(f"No se guardó el tramo: {videos() - antes}")
 print("Corte de video de la versión final: bien")
