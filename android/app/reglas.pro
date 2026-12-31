@@ -1,0 +1,5 @@
+-dontwarn com.google.api.client.http.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn org.joda.time.**
+-keepattributes SourceFile,LineNumberTable

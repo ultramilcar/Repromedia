@@ -1,0 +1,231 @@
+package com.bernardofunes.repromedia
+
+import android.content.Intent
+import android.graphics.Point
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/** Usa la aplicación como lo haría una persona y toma capturas de cada pantalla. */
+@RunWith(AndroidJUnit4::class)
+class Recorrido {
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private val ctx = ins.targetContext
+    private val d = UiDevice.getInstance(ins)
+    private val salida = File(ctx.getExternalFilesDir(null), "capturas").apply { mkdirs() }
+
+    private fun foto(n: String) {
+        SystemClock.sleep(700)
+        d.takeScreenshot(File(salida, "$n.png"))
+    }
+
+    private fun ver(s: BySelector, ms: Long = 12_000): UiObject2 {
+        val o = d.wait(Until.findObject(s), ms)
+        if (o == null) {
+            foto("error")
+            d.dumpWindowHierarchy(File(salida, "error.xml"))
+        }
+        return o ?: throw AssertionError("No aparece $s")
+    }
+
+    private fun tocar(desc: String) = ver(By.desc(desc)).click()
+    private fun tocarTexto(t: String) = ver(By.text(t)).click()
+
+    private fun permitir() {
+        val b = d.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("Allow|Permitir|Move to trash|Delete", java.util.regex.Pattern.CASE_INSENSITIVE)).clickable(true)), 12_000)
+        if (b == null) foto("error-permiso")
+        b!!.click()
+    }
+
+    @Before
+    fun empezar() {
+        Configurator.getInstance().waitForIdleTimeout = 400
+        File(ctx.filesDir, "boveda").deleteRecursively()
+        d.setOrientationNatural()
+        d.pressHome()
+        ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    @Test
+    fun todo() {
+        // ── Galería ──
+        ver(By.text("Recientes"))
+        SystemClock.sleep(1500)
+        foto("01-videos")
+        tocarTexto("Carpetas")
+        foto("02-videos-carpetas")
+        tocar("Imágenes")
+        ver(By.textContains("imágenes"))
+        SystemClock.sleep(900)
+        foto("03-imagenes")
+        d.swipe(d.displayWidth / 2, d.displayHeight * 7 / 10, d.displayWidth / 2, d.displayHeight * 3 / 10, 30)
+        foto("04-imagenes-bajando")
+        d.swipe(d.displayWidth / 2, d.displayHeight * 3 / 10, d.displayWidth / 2, d.displayHeight * 9 / 10, 30)
+
+        // ── Visor y editor de imagen ──
+        SystemClock.sleep(500)
+        d.findObjects(By.descStartsWith("Imagen de ")).first { it.visibleBounds.top > d.displayHeight / 3 }.click()
+        ver(By.desc("Editar"))
+        SystemClock.sleep(800)
+        foto("05-visor")
+        tocar("Editar")
+        ver(By.desc("Rotar a la derecha"))
+        val l = ver(By.desc("Imagen que se edita")).visibleBounds
+        SystemClock.sleep(500)
+        d.swipe(l.left + l.width() / 4, l.top + l.height() / 4, l.left + l.width() * 3 / 5, l.top + l.height() * 3 / 5, 25)
+        foto("06-editor-marco")
+        tocar("Rotar a la derecha")
+        SystemClock.sleep(600)
+        tocar("Recortar")
+        val r = ver(By.desc("Imagen que se edita")).visibleBounds
+        d.swipe(r.left + 45, r.top + 45, r.left + r.width() / 5, r.top + r.height() / 6, 25)
+        foto("07-editor-recorte")
+        tocarTexto("Guardar copia")
+        ver(By.text("Guardado como copia"))
+        foto("08-guardado")
+        d.pressBack()
+
+        // ── Reproductor ──
+        tocar("Videos")
+        tocarTexto("Recientes")
+        SystemClock.sleep(800)
+        d.findObjects(By.descStartsWith("Video de ")).first().click()
+        ver(By.desc("Pausar"))
+        SystemClock.sleep(1200)
+        tocar("Pausar")
+        foto("09-reproductor")
+        val c = Point(d.displayWidth * 4 / 5, d.displayHeight / 3)
+        fun doble(x: Int) {
+            d.click(x, c.y); SystemClock.sleep(70); d.click(x, c.y)
+        }
+        doble(c.x)
+        SystemClock.sleep(120)
+        d.takeScreenshot(File(salida, "10-doble-toque.png"))
+        SystemClock.sleep(900)
+        if (!d.hasObject(By.desc("Silenciar"))) d.click(d.displayWidth / 2, d.displayHeight / 4)
+        tocar("Silenciar")
+        ver(By.desc("Activar sonido"))
+        foto("11-silencio")
+        tocar("Girar pantalla")
+        SystemClock.sleep(1800)
+        if (!d.hasObject(By.desc("Girar pantalla"))) d.click(d.displayWidth / 2, d.displayHeight / 4)
+        foto("12-acostado")
+        tocar("Atrás")
+        SystemClock.sleep(1500)
+
+        // ── Editor de video ──
+        d.findObjects(By.descStartsWith("Video de ")).first().click()
+        tocar("Editar: guardar un tramo")
+        SystemClock.sleep(2500)
+        foto("13-tramo")
+        ver(By.descStartsWith("Inicio 0:")).click()
+        ver(By.desc("Segundos"))
+        foto("14-escribir-tiempo")
+        ver(By.desc("Segundos")).text = "05"
+        tocarTexto("Listo")
+        SystemClock.sleep(600)
+        tocarTexto("Guardar copia")
+        ver(By.text("Guardado como copia"), 40_000)
+        foto("15-tramo-guardado")
+        d.pressBack()
+
+        // ── Bóveda ──
+        SystemClock.sleep(600)
+        tocar("Bóveda")
+        ver(By.text("Cree el PIN de su bóveda"))
+        foto("16-crear-pin")
+        fun pin(p: String) {
+            p.forEach { tocar(it.toString()) }
+            tocar("Aceptar")
+        }
+        pin("2580")
+        ver(By.text("Repita el PIN"))
+        pin("2580")
+        ver(By.text("0 archivos protegidos"))
+        foto("17-boveda-vacia")
+        tocar("Agregar a la bóveda")
+        ver(By.text("Se quitarán de la galería"))
+        SystemClock.sleep(900)
+        d.findObjects(By.descStartsWith("Imagen de ")).take(2).forEach { it.click() }
+        foto("18-elegir")
+        tocarTexto("Guardar 2 archivos")
+        permitir()
+        ver(By.text("2 archivos protegidos"), 30_000)
+        SystemClock.sleep(900)
+        foto("19-boveda")
+
+        // Un video desde el reproductor, con la bóveda ya cerrada.
+        tocar("Videos")
+        SystemClock.sleep(900)
+        d.findObjects(By.descStartsWith("Video de ")).last().click()
+        tocar("Mover a la bóveda")
+        ver(By.text("Escriba su PIN"))
+        pin("1111")
+        ver(By.textContains("PIN incorrecto"))
+        foto("20-pin-incorrecto")
+        pin("2580")
+        permitir()
+        ver(By.textContains("en la bóveda"), 40_000)
+        SystemClock.sleep(600)
+        tocar("Bóveda")
+        ver(By.text("Escriba su PIN"))
+        pin("2580")
+        ver(By.text("3 archivos protegidos"))
+        ver(By.desc("Video protegido")).click()
+        ver(By.desc("Pausar"))
+        SystemClock.sleep(1500)
+        tocar("Pausar")
+        foto("21-video-boveda")
+        assertTrue("el video cifrado no avanza", d.hasObject(By.text(java.util.regex.Pattern.compile("0:0[1-9]"))))
+        tocar("Atrás")
+        SystemClock.sleep(500)
+        d.findObjects(By.desc("Imagen protegida")).first().click()
+        SystemClock.sleep(1200)
+        foto("22-imagen-boveda")
+        tocar("Sacar")
+        ver(By.textContains("devuelto a la galería"), 20_000)
+        ver(By.desc("Atrás")).click()
+        ver(By.text("2 archivos protegidos"))
+
+        // Al salir de la aplicación queda cerrada.
+        d.pressHome()
+        SystemClock.sleep(1200)
+        ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        ver(By.text("Escriba su PIN"))
+
+        // ── Ajustes y papelera ──
+        tocar("Ajustes")
+        ver(By.text("Buscar actualizaciones"))
+        foto("23-ajustes")
+        tocarTexto("Buscar actualizaciones")
+        d.wait(Until.findObject(By.text("Cerrar")), 20_000)
+        foto("24-actualizaciones")
+        tocarTexto("Cerrar")
+        tocar("Atrás")
+        tocar("Imágenes")
+        tocarTexto("Recientes")
+        SystemClock.sleep(900)
+        d.findObjects(By.descStartsWith("Imagen de ")).first().click()
+        tocar("Eliminar")
+        permitir()
+        ver(By.textContains("a la papelera"))
+        SystemClock.sleep(600)
+        if (d.hasObject(By.desc("Atrás"))) d.pressBack()
+        tocar("Ajustes")
+        tocarTexto("Papelera")
+        SystemClock.sleep(1500)
+        foto("25-papelera")
+        assertTrue("la papelera no muestra lo eliminado", d.hasObject(By.descStartsWith("Imagen de ")))
+    }
+}
