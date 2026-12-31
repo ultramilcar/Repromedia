@@ -89,6 +89,13 @@ mod win {
                     } else {
                         // Video e imagen: miniatura con el icono en la esquina inferior derecha.
                         k.set_string("TypeOverlay", &ico)?;
+                        // Generadores de miniaturas del propio Windows (fotos y fotograma de video).
+                        let g = if tipo == Tipo::Video {
+                            "{9DBD2C50-62AD-11D0-B806-00C04FD706EC}"
+                        } else {
+                            "{C7657C4A-9F68-40FA-A4DF-96BC08EB3551}"
+                        };
+                        k.create(r"ShellEx\{E357FCCD-A995-4576-B01F-234630154E96}")?.set_string("", g)?;
                     }
                     let e = format!(".{ext}");
                     asoc.set_string(&e, &id)?;

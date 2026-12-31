@@ -109,12 +109,21 @@ foreach ($e in 'mp4', 'mp3', 'png', 'webp', 'flv', 'tga') {
 }
 $v = "$raiz\vista"; New-Item -ItemType Directory -Force $v | Out-Null
 Copy-Item "$m\Película ñandú.mp4", "$m\v.mkv", "$m\v.avi", "$m\v.flv", "$m\a.mp3", "$m\a.m4a", "$m\a.wav", "$m\a.flac", "$m\i.png", "$m\i.jpg", "$m\i.webp", "$m\i.bmp", "$m\i.tga", "$m\i.gif" $v
-# Un MP3 con carátula incrustada: aun así debe verse el icono de audio.
-Copy-Item entrada\muestras\caratula.mp3 $v -ErrorAction SilentlyContinue
+Copy-Item "$m\i.jfif", "$m\v.webm", "$m\v.f4v" $v
+# Audio con carátula: «control» muestra lo que haría Windows por su cuenta; el .m4b debe verse con el icono de audio.
+Copy-Item "$m\caratula.m4a" "$v\con carátula.m4b"; Copy-Item "$m\caratula.m4a" "$v\control.rmctl"
+$l = 'Registry::HKEY_LOCAL_MACHINE\Software\Classes'
+New-Item "$l\.rmctl" -Force -Value 'Control.rmctl' | Out-Null; Set-ItemProperty "$l\.rmctl" PerceivedType audio
+New-Item "$l\Control.rmctl" -Force -Value 'Control' | Out-Null
+$ph = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\PropertySystem\PropertyHandlers'
+$h = (Get-ItemProperty "$ph\.m4a").'(default)'; "manejador m4a: $h"
+foreach ($e in '.m4b', '.rmctl') { New-Item "$ph\$e" -Force -Value $h | Out-Null }
+"m4b: {0}" -f [A]::Q(20, '.m4b'); "webm: {0}" -f [A]::Q(20, '.webm'); "jfif: {0}" -f [A]::Q(20, '.jfif')
+Get-ChildItem Registry::HKEY_CLASSES_ROOT\SystemFileAssociations\audio, Registry::HKEY_CLASSES_ROOT\SystemFileAssociations\image, Registry::HKEY_CLASSES_ROOT\SystemFileAssociations\.webp, Registry::HKEY_CLASSES_ROOT\SystemFileAssociations\.mp4 -Recurse -ErrorAction SilentlyContinue | Where-Object Name -match 'E357FCCD|BB2E617C' | ForEach-Object { "$($_.Name) = $($_.GetValue(''))" }
 $sh = New-Object -ComObject Shell.Application
 $sh.Open($v); Start-Sleep 6
 $w = $sh.Windows() | Where-Object { $_.LocationURL -like '*vista*' } | Select-Object -First 1
-if ($w) { $w.Left = 0; $w.Top = 0; $w.Width = 1020; $w.Height = 730; $w.Document.CurrentViewMode = 1; $w.Document.IconSize = 128; Start-Sleep 2; $w.Refresh() }
+if ($w) { $w.Left = 0; $w.Top = 0; $w.Width = 1020; $w.Height = 740; $w.Document.CurrentViewMode = 1; $w.Document.IconSize = 128; Start-Sleep 2; $w.Refresh() }
 Start-Sleep 12; Foto '08-explorador'
 if ($w) { $w.Document.CurrentViewMode = 4; Start-Sleep 3; Foto '09-explorador-lista'; $w.Quit() }
 
