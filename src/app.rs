@@ -314,7 +314,7 @@ impl App {
             if i < self.indice {
                 self.indice -= 1;
             }
-            self.mover(if paso > 0 { 0 } else { -1 });
+            self.mover(paso);
         }
     }
 
@@ -519,6 +519,10 @@ impl App {
     // ───────────── Imagen ─────────────
 
     pub fn editar_imagen(&mut self) {
+        // Mientras carga la siguiente todavía se ve la anterior: no se debe editar una por otra.
+        if self.cargando.is_some() {
+            return;
+        }
         let Some(v) = &mut self.imagen else { return };
         let t = v.datos.base.clone();
         v.zoom = None;
@@ -933,6 +937,11 @@ impl eframe::App for App {
             }
         }
         self.poner_titulo();
+        // No se cierra a mitad de un guardado.
+        if self.ocupado && ctx.input(|i| i.viewport().close_requested()) {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            self.avisar("Un momento: se está guardando el archivo.".into(), None);
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {

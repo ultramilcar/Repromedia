@@ -2,7 +2,7 @@ name: Windows
 
 on:
   push:
-    branches: ["**"]
+    branches: ["main", "windows"]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -105,6 +105,15 @@ jobs:
           path: capturas
           retention-days: 7
           if-no-files-found: ignore
+      - name: Capturas en una rama aparte
+        if: always() && github.ref == 'refs/heads/windows'
+        shell: pwsh
+        run: |
+          if (Test-Path capturas) {
+            Set-Location capturas; git init -q -b capturas; git add -A
+            git -c user.name=pruebas -c user.email=pruebas@localhost commit -q -m capturas
+            git push -q -f "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY" capturas
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: instalador
