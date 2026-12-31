@@ -93,9 +93,14 @@ $ext = 'mp4', 'mkv', 'avi', 'mp3', 'm4a', 'wav', 'png', 'jpg', 'webp', 'bmp'
 foreach ($e in $ext) {
   # En este equipo de pruebas se simula que el usuario ya eligió Repromedia.
   Remove-Item "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.$e" -Recurse -Force -ErrorAction SilentlyContinue
-  New-Item "$c\.$e" -Force | Out-Null
-  Set-ItemProperty "$c\.$e" '(default)' "Repromedia.$e"
+  $k = "Registry::HKEY_LOCAL_MACHINE\Software\Classes\.$e"
+  if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null }
+  Set-ItemProperty $k '(default)' "Repromedia.$e"
+  Remove-Item "$k\OpenWithProgids" -Recurse -Force -ErrorAction SilentlyContinue
 }
+# Windows Server trae las miniaturas apagadas; en Windows 11 vienen encendidas.
+$av = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+Set-ItemProperty $av IconsOnly 0 -Type DWord; Set-ItemProperty $av ShowTypeOverlay 1 -Type DWord
 Start-Process $exe '--registrar' -Wait
 Get-Process explorer | Stop-Process -Force; Start-Sleep 4
 if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 4 }
@@ -103,13 +108,19 @@ foreach ($e in 'mp4', 'mp3', 'png', 'webp', 'flv', 'tga') {
   "{0}: progid={1} tipo={2} icono={3} abre={4}" -f $e, [A]::Q(20, ".$e"), [A]::Q(3, ".$e"), [A]::Q(15, ".$e"), [A]::Q(2, ".$e")
 }
 $v = "$raiz\vista"; New-Item -ItemType Directory -Force $v | Out-Null
-Copy-Item "$m\Película ñandú.mp4", "$m\v.mkv", "$m\v.avi", "$m\v.flv", "$m\a.mp3", "$m\a.m4a", "$m\a.wav", "$m\a.flac", "$m\i.png", "$m\i.jpg", "$m\i.webp", "$m\i.bmp", "$m\i.tga" $v
+Copy-Item "$m\Película ñandú.mp4", "$m\v.mkv", "$m\v.avi", "$m\v.flv", "$m\a.mp3", "$m\a.m4a", "$m\a.wav", "$m\a.flac", "$m\i.png", "$m\i.jpg", "$m\i.webp", "$m\i.bmp", "$m\i.tga", "$m\i.gif" $v
+# Un MP3 con carátula incrustada: aun así debe verse el icono de audio.
+Copy-Item entrada\muestras\caratula.mp3 $v -ErrorAction SilentlyContinue
 $sh = New-Object -ComObject Shell.Application
 $sh.Open($v); Start-Sleep 6
 $w = $sh.Windows() | Where-Object { $_.LocationURL -like '*vista*' } | Select-Object -First 1
-if ($w) { $w.Left = 0; $w.Top = 0; $w.Width = 1020; $w.Height = 730; $w.Document.CurrentViewMode = 1; $w.Document.IconSize = 128 }
+if ($w) { $w.Left = 0; $w.Top = 0; $w.Width = 1020; $w.Height = 730; $w.Document.CurrentViewMode = 1; $w.Document.IconSize = 128; Start-Sleep 2; $w.Refresh() }
 Start-Sleep 12; Foto '08-explorador'
 if ($w) { $w.Document.CurrentViewMode = 4; Start-Sleep 3; Foto '09-explorador-lista'; $w.Quit() }
+
+# ── Pantalla de Windows para elegirlo como predeterminado ──
+Start-Process 'ms-settings:defaultapps?registeredAppUser=Repromedia'; Start-Sleep 9; Foto '10-configuracion'
+Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force
 
 # ── Desinstalar ──
 Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait; Start-Sleep 3

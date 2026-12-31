@@ -36,6 +36,7 @@ i.save('anim.gif',save_all=True,append_images=[Image.eval(i,lambda v:v//2+20),i]
 P
 echo '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="320" height="400" fill="#e61e1e"/><rect x="320" width="320" height="400" fill="#1e1ee6"/></svg>' > i.svg
 b i.avif -i i.png -c:v libaom-av1 -still-picture 1 -cpu-used 8; b i.jxl -i i.png -c:v libjxl; b i.exr -i i.png -pix_fmt gbrpf32le; b i.qoi -i i.png
+b caratula.mp3 $A -i i.png -map 0 -map 1 -c:a libmp3lame -c:v mjpeg -disposition:v attached_pic -metadata title=Prueba
 command -v convert >/dev/null && convert i.png i.psd
 command -v heif-enc >/dev/null && heif-enc -q 90 i.png -o i.heic >/dev/null 2>&1
 ls | wc -l
