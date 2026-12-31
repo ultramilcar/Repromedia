@@ -14,12 +14,15 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
 import java.io.File
 
 /** Usa la aplicación como lo haría una persona y toma capturas de cada pantalla. */
 @RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class Recorrido {
     private val ins = InstrumentationRegistry.getInstrumentation()
     private val ctx = ins.targetContext
@@ -34,8 +37,9 @@ class Recorrido {
     private fun ver(s: BySelector, ms: Long = 12_000): UiObject2 {
         val o = d.wait(Until.findObject(s), ms)
         if (o == null) {
-            foto("error")
-            d.dumpWindowHierarchy(File(salida, "error.xml"))
+            val n = "error-${Throwable().stackTrace.firstOrNull { it.methodName.getOrNull(1) == '_' }?.methodName}"
+            foto(n)
+            d.dumpWindowHierarchy(File(salida, "$n.xml"))
         }
         return o ?: throw AssertionError("No aparece $s")
     }
@@ -69,6 +73,17 @@ class Recorrido {
         ver(By.desc("Reproducir"))
     }
 
+    private fun todos(s: BySelector): List<UiObject2> {
+        ver(s)
+        SystemClock.sleep(350)
+        return d.findObjects(s)
+    }
+
+    private fun pin(p: String) {
+        p.forEach { tocar(it.toString()) }
+        tocar("Aceptar")
+    }
+
     private fun permitir() {
         val b = d.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("Allow|Permitir|Move to trash|Delete", java.util.regex.Pattern.CASE_INSENSITIVE)).clickable(true)), 12_000)
         if (b == null) foto("error-permiso")
@@ -85,8 +100,7 @@ class Recorrido {
     }
 
     @Test
-    fun todo() {
-        // ── Galería ──
+    fun a_galeriaYEditorDeImagen() {
         ver(By.text("Recientes"))
         SystemClock.sleep(1500)
         foto("01-videos")
@@ -102,7 +116,7 @@ class Recorrido {
 
         // ── Visor y editor de imagen ──
         SystemClock.sleep(500)
-        d.findObjects(By.descStartsWith("Imagen de ")).first { it.visibleBounds.top > d.displayHeight / 3 }.click()
+        todos(By.descStartsWith("Imagen de ")).first { it.visibleBounds.top > d.displayHeight / 3 }.click()
         ver(By.desc("Editar"))
         SystemClock.sleep(800)
         foto("05-visor")
@@ -122,12 +136,13 @@ class Recorrido {
         ver(By.text("Guardado como copia"))
         foto("08-guardado")
         d.pressBack()
+        ver(By.text("Recientes"))
+    }
 
-        // ── Reproductor ──
-        tocar("Videos")
-        tocarTexto("Recientes")
+    @Test
+    fun b_reproductor() {
         SystemClock.sleep(800)
-        d.findObjects(By.descStartsWith("Video de ")).first().click()
+        todos(By.descStartsWith("Video de ")).first().click()
         SystemClock.sleep(1500)
         pausar()
         foto("09-reproductor")
@@ -150,10 +165,12 @@ class Recorrido {
         SystemClock.sleep(1800)
         foto("12-acostado")
         tocar("Atrás")
-        SystemClock.sleep(1500)
+        ver(By.text("Recientes"))
+    }
 
-        // ── Editor de video ──
-        d.findObjects(By.descStartsWith("Video de ")).first().click()
+    @Test
+    fun c_editorDeVideo() {
+        todos(By.descStartsWith("Video de ")).first().click()
         tocar("Editar: guardar un tramo")
         SystemClock.sleep(2500)
         foto("13-tramo")
@@ -167,16 +184,14 @@ class Recorrido {
         ver(By.text("Guardado como copia"), 40_000)
         foto("15-tramo-guardado")
         d.pressBack()
+        ver(By.text("Recientes"))
+    }
 
-        // ── Bóveda ──
-        SystemClock.sleep(600)
+    @Test
+    fun d_boveda() {
         tocar("Bóveda")
         ver(By.text("Cree el PIN de su bóveda"))
         foto("16-crear-pin")
-        fun pin(p: String) {
-            p.forEach { tocar(it.toString()) }
-            tocar("Aceptar")
-        }
         pin("2580")
         ver(By.text("Repita el PIN"))
         pin("2580")
@@ -185,7 +200,7 @@ class Recorrido {
         tocar("Agregar a la bóveda")
         ver(By.text("Se quitarán de la galería"))
         SystemClock.sleep(900)
-        d.findObjects(By.descStartsWith("Imagen de ")).take(2).forEach { it.click() }
+        todos(By.descStartsWith("Imagen de ")).take(2).forEach { it.click() }
         foto("18-elegir")
         tocarTexto("Guardar 2 archivos")
         permitir()
@@ -196,7 +211,7 @@ class Recorrido {
         // Un video desde el reproductor, con la bóveda ya cerrada.
         tocar("Videos")
         SystemClock.sleep(900)
-        d.findObjects(By.descStartsWith("Video de ")).last().click()
+        todos(By.descStartsWith("Video de "))[1].click()
         tocar("Mover a la bóveda")
         ver(By.text("Escriba su PIN"))
         pin("1111")
@@ -217,7 +232,7 @@ class Recorrido {
         assertTrue("el video cifrado no avanza", d.hasObject(By.text(java.util.regex.Pattern.compile("0:0[1-9]"))))
         tocar("Atrás")
         SystemClock.sleep(500)
-        d.findObjects(By.desc("Imagen protegida")).first().click()
+        todos(By.desc("Imagen protegida")).first().click()
         SystemClock.sleep(1200)
         foto("22-imagen-boveda")
         tocar("Sacar")
@@ -230,8 +245,10 @@ class Recorrido {
         SystemClock.sleep(1200)
         ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         ver(By.text("Escriba su PIN"))
+    }
 
-        // ── Ajustes y papelera ──
+    @Test
+    fun e_ajustesYPapelera() {
         tocar("Ajustes")
         ver(By.text("Buscar actualizaciones"))
         foto("23-ajustes")
@@ -243,7 +260,7 @@ class Recorrido {
         tocar("Imágenes")
         tocarTexto("Recientes")
         SystemClock.sleep(900)
-        d.findObjects(By.descStartsWith("Imagen de ")).first().click()
+        todos(By.descStartsWith("Imagen de ")).first().click()
         tocar("Eliminar")
         permitir()
         ver(By.textContains("a la papelera"))
