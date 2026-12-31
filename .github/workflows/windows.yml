@@ -48,6 +48,7 @@ jobs:
   windows:
     needs: ffmpeg
     runs-on: windows-latest
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -94,6 +95,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           Get-ChildItem salida | Format-Table Name, Length
       - name: Probar instalado
+        timeout-minutes: 8
         shell: pwsh
         run: herramientas/prueba.ps1
       - if: always()

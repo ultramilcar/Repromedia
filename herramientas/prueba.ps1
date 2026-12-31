@@ -83,8 +83,10 @@ if (Test-Path "$env:APPDATA\Repromedia\ultimo-error.txt") { Get-Content "$env:AP
 
 # ── Actualizar con el programa abierto ──
 $q = Abrir 'a.mp3' 3
-Start-Process salida\Repromedia-Instalador.exe '/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /ACTUALIZAR' -Wait
-Start-Sleep 5
+Start-Process salida\Repromedia-Instalador.exe '/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /ACTUALIZAR'
+# Sin -Wait: PowerShell esperaría también a que se cerrara el Repromedia que se vuelve a abrir.
+for ($k = 0; $k -lt 60 -and -not ($q.HasExited -and (Get-Process Repromedia -ErrorAction SilentlyContinue)); $k++) { Start-Sleep 1 }
+Start-Sleep 4
 if (-not $q.HasExited) { throw 'La actualización no cerró la versión anterior' }
 $n = @(Get-Process Repromedia -ErrorAction SilentlyContinue)
 if ($n.Count -ne 1) { throw "Después de actualizar hay $($n.Count) ventanas" }
