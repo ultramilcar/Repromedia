@@ -237,8 +237,9 @@ pub fn vinilo(p: &Painter, c: Pos2, r: f32, angulo: f32, caratula: Option<Textur
         }
     }
     p.circle_stroke(c, rc, Stroke::new(1.0, GRIS));
-    p.circle_filled(c, r * 0.05, FONDO);
-    p.circle_stroke(c, r * 0.05, Stroke::new(1.0, GRIS));
+    if caratula.is_some() {
+        p.circle(c, r * 0.05, FONDO, Stroke::new(1.0, GRIS));
+    }
 }
 
 /// Texto en una línea que se corta con «…» si no cabe.
