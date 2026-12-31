@@ -7,6 +7,7 @@ mod app;
 mod archivos;
 mod corte;
 mod formatos;
+mod iconos;
 mod imagen;
 mod mpv;
 mod sistema;

@@ -40,7 +40,7 @@ sealed interface Paso {
  * por eso todo se guarda en proporciones y no en píxeles.
  */
 object EdicionImagen {
-    val COLORES = listOf(Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF1E88E5), Color.White, Color(0xFF06141B))
+    val COLORES = listOf(Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF1E88E5), Color.White, Color(0xFF0A0A0A))
     private val GROSORES = floatArrayOf(.0025f, .005f, .010f)
 
     fun grosorPx(indice: Int, w: Float, h: Float) = (maxOf(w, h) * GROSORES[indice]).coerceAtLeast(1.5f + indice)

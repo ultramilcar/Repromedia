@@ -226,7 +226,7 @@ impl Mpv {
                 ("hr-seek", "yes"),
                 // Fondo de la paleta alrededor del video (la opción cambió de nombre entre versiones).
                 ("background", "color"),
-                ("background-color", "#06141B"),
+                ("background-color", "#0A0A0A"),
                 ("border-background", "color"),
                 // Teclas multimedia del teclado en Windows.
                 ("media-controls", "yes"),

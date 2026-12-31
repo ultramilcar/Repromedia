@@ -11,7 +11,7 @@ use eframe::egui::{
     self, Align, Align2, Color32, CursorIcon, Layout, PointerButton, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Ui, UiBuilder,
     Vec2, pos2, vec2,
 };
-use egui_phosphor::regular as ico;
+use crate::iconos as ico;
 use std::time::{Duration, Instant};
 
 const LEJOS: Rect = Rect { min: pos2(0.0, 0.0), max: pos2(1.0, 1.0) };
@@ -138,8 +138,7 @@ impl App {
         let b = boton_icono_en(ui, "menu", pos2(izq.right() - 12.0, y), ico::DOTS_THREE, "Más opciones", false);
         self.menu(&b);
         let y = y + 44.0;
-        ui.painter().hline(izq.x_range(), y, Stroke::new(1.0, con_alfa(Color32::BLACK, 90)));
-        ui.painter().hline(izq.x_range(), y + 1.0, Stroke::new(1.0, con_alfa(GRIS, 50)));
+        ui.painter().hline(izq.x_range(), y, Stroke::new(1.0, RELIEVE));
 
         if self.edicion.is_some() {
             self.linea_tiempo(ui, Rect::from_min_size(pos2(izq.left(), y + 26.0), vec2(izq.width(), 26.0)));
@@ -168,20 +167,20 @@ impl App {
 
         self.linea_tiempo(ui, Rect::from_min_size(pos2(izq.left(), y + 62.0), vec2(izq.width(), 26.0)));
 
-        // Botones grandes en relieve.
+        // Botones grandes.
         let rb = 34.0;
         let yb = (y + 106.0 + rb + 22.0).min(izq.bottom() - rb + 6.0);
         let xb = |i: f32| izq.left() + rb + 4.0 + (izq.width() - 2.0 * rb - 8.0) * i / 2.0;
         let varios = self.lista.len() > 1;
-        if boton_redondo(ui, "ant", pos2(xb(0.0), yb), rb, ico::SKIP_BACK, "Anterior", varios).clicked() {
+        if boton_redondo(ui, "ant", pos2(xb(0.0), yb), rb, ico::SKIP_BACK, "Anterior", varios, false).clicked() {
             // Como en cualquier reproductor: primero vuelve al inicio de la canción.
             if self.tiempo().0 > 4.0 { self.buscar_a(0.0, true) } else { self.mover(-1) }
         }
         let i = if self.en_pausa() { ico::PLAY } else { ico::PAUSE };
-        if boton_redondo(ui, "play", pos2(xb(1.0), yb), rb, i, "Reproducir o pausar (espacio)", true).clicked() {
+        if boton_redondo(ui, "play", pos2(xb(1.0), yb), rb, i, "Reproducir o pausar (espacio)", true, true).clicked() {
             self.alternar_pausa();
         }
-        if boton_redondo(ui, "sig", pos2(xb(2.0), yb), rb, ico::SKIP_FORWARD, "Siguiente", varios).clicked() {
+        if boton_redondo(ui, "sig", pos2(xb(2.0), yb), rb, ico::SKIP_FORWARD, "Siguiente", varios, false).clicked() {
             self.mover(1);
         }
     }
@@ -237,7 +236,7 @@ impl App {
                 ui.disable();
             }
             ui.interact(barra, ui.scope_id().with("tapa"), Sense::click_and_drag()); // la barra no deja pasar clics al video
-            panel_relieve(ui.painter(), barra, 24, false);
+            panel(ui.painter(), barra, 24, false);
             let dentro = barra.shrink2(vec2(22.0, 0.0));
             self.linea_tiempo(ui, Rect::from_min_size(pos2(dentro.left(), barra.top() + 12.0), vec2(dentro.width(), 26.0)));
             if editando {
@@ -265,17 +264,17 @@ impl App {
                 let b = boton_icono(ui, ico::PLAYLIST, "Videos de la carpeta", false, true);
                 self.popup_lista(&b);
             });
-            // Centro: relieve como en el audio.
+            // Centro: igual que en el audio.
             let c = dentro.center().x;
             let varios = self.lista.len() > 1;
-            if boton_redondo(ui, "ant", pos2(c - 50.0, y), 16.0, ico::SKIP_BACK, "Anterior", varios).clicked() {
+            if boton_redondo(ui, "ant", pos2(c - 50.0, y), 16.0, ico::SKIP_BACK, "Anterior", varios, false).clicked() {
                 self.mover(-1);
             }
             let i = if self.en_pausa() { ico::PLAY } else { ico::PAUSE };
-            if boton_redondo(ui, "play", pos2(c, y), 21.0, i, "Reproducir o pausar (espacio)", true).clicked() {
+            if boton_redondo(ui, "play", pos2(c, y), 21.0, i, "Reproducir o pausar (espacio)", true, true).clicked() {
                 self.alternar_pausa();
             }
-            if boton_redondo(ui, "sig", pos2(c + 50.0, y), 16.0, ico::SKIP_FORWARD, "Siguiente", varios).clicked() {
+            if boton_redondo(ui, "sig", pos2(c + 50.0, y), 16.0, ico::SKIP_FORWARD, "Siguiente", varios, false).clicked() {
                 self.mover(1);
             }
             // Derecha: edición, menú y pantalla completa.
@@ -559,17 +558,17 @@ impl App {
             ui.multiply_opacity(a);
             if self.lista.len() > 1 {
                 let y = r.center().y;
-                if boton_redondo(ui, "ant", pos2(r.left() + 42.0, y), 22.0, ico::CARET_LEFT, "Anterior", true).clicked() {
+                if boton_redondo(ui, "ant", pos2(r.left() + 42.0, y), 22.0, ico::CARET_LEFT, "Anterior", true, false).clicked() {
                     self.mover(-1);
                 }
-                if boton_redondo(ui, "sig", pos2(r.right() - 42.0, y), 22.0, ico::CARET_RIGHT, "Siguiente", true).clicked() {
+                if boton_redondo(ui, "sig", pos2(r.right() - 42.0, y), 22.0, ico::CARET_RIGHT, "Siguiente", true, false).clicked() {
                     self.mover(1);
                 }
             }
             let ancho = (r.width() - 40.0).min(440.0);
             let barra = Rect::from_center_size(pos2(r.center().x, r.bottom() - 48.0 + (1.0 - a) * 16.0), vec2(ancho, 54.0));
             ui.interact(barra, ui.scope_id().with("tapa"), Sense::click_and_drag());
-            panel_relieve(ui.painter(), barra, 27, false);
+            panel(ui.painter(), barra, 27, false);
             centrado(ui, "imagen", barra, |ui| {
                 ui.spacing_mut().item_spacing.x = 5.0;
                 let cuenta = format!("{} / {}", self.indice + 1, self.lista.len());
@@ -742,7 +741,7 @@ impl App {
         let completo = rec.size() == e.tam();
         let barra = Rect::from_center_size(pos2(r.center().x, r.bottom() - 74.0), vec2((r.width() - 24.0).min(760.0), 108.0));
         ui.interact(barra, ui.scope_id().with("tapa"), Sense::click_and_drag());
-        panel_relieve(ui.painter(), barra, 24, true);
+        panel(ui.painter(), barra, 24, true);
         let estrecha = barra.width() < 640.0;
         let arriba = Rect::from_min_size(barra.min + vec2(0.0, 9.0), vec2(barra.width(), 40.0));
         let abajo = Rect::from_min_size(barra.min + vec2(0.0, 58.0), vec2(barra.width(), 40.0));
@@ -957,7 +956,7 @@ impl App {
             );
             y = caja.bottom() + 10.0;
             let toque = ui.interact(caja, ui.scope_id().with(("nota", i)), Sense::click());
-            panel_relieve(ui.painter(), caja, 20, true);
+            panel(ui.painter(), caja, 20, true);
             let icono = if n.error { ico::WARNING_CIRCLE } else { ico::CHECK_CIRCLE };
             ui.painter().text(pos2(caja.left() + 24.0, caja.center().y), Align2::CENTER_CENTER, icono, trazo(19.0), col);
             let pos = pos2(caja.left() + 44.0, caja.center().y - g.size().y / 2.0);

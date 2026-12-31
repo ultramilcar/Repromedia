@@ -985,7 +985,7 @@ pub const COLORES: [Color32; 5] = [
     Color32::from_rgb(0xFD, 0xD8, 0x35),
     Color32::from_rgb(0x1E, 0x88, 0xE5),
     Color32::from_rgb(0xFF, 0xFF, 0xFF),
-    Color32::from_rgb(0x06, 0x14, 0x1B),
+    Color32::from_rgb(0x0A, 0x0A, 0x0A),
 ];
 
 pub fn opciones_textura() -> egui::TextureOptions {

@@ -203,7 +203,7 @@ fun EditorVideo(modelo: Modelo, m: Medio) {
             Lamina(player, Modifier.fillMaxSize())
         }
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(28.dp)).background(Paleta.Panel).padding(16.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(28.dp)).background(Paleta.Panel).borde(RoundedCornerShape(28.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Tira(cuadros, dur, ini, fin, pos, { es, t -> poner(es, t) }) { player.seekTo(it) }

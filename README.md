@@ -41,4 +41,4 @@ El número de versión está en `Cargo.toml` (Windows) y en `android/version.pro
 
 ## Licencias de terceros
 
-En Windows, los motores son [mpv](https://github.com/mpv-player/mpv) y [FFmpeg](https://github.com/FFmpeg/FFmpeg), ambos LGPL; el detalle está en `licencias/`. En Android: AndroidX Media3, Coil, Telephoto y Tink (Apache 2.0). Iconos Phosphor (MIT) y letra Poppins (OFL).
+En Windows, los motores son [mpv](https://github.com/mpv-player/mpv) y [FFmpeg](https://github.com/FFmpeg/FFmpeg), ambos LGPL; el detalle está en `licencias/`. En Android: AndroidX Media3, Coil, Telephoto y Tink (Apache 2.0). Iconos Hugeicons (MIT) y letra Poppins (OFL).

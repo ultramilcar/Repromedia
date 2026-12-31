@@ -99,7 +99,7 @@ fun EditorImagen(modelo: Modelo, m: Medio) {
             }
         }
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(28.dp)).background(Paleta.Panel).padding(vertical = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(28.dp)).background(Paleta.Panel).borde(RoundedCornerShape(28.dp)).padding(vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {

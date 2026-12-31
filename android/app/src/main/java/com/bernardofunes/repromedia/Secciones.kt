@@ -33,8 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 
-val ALTO_PAISAJE = 268.dp
-
 /** Celdas de la vista por orden de llegada, separadas por día. */
 sealed interface Celda {
     data class Dia(val texto: String) : Celda
@@ -56,7 +54,7 @@ fun celdas(l: List<Medio>, destacar: Boolean): List<Celda> {
     return r
 }
 
-/** Hasta dónde se ha bajado, para mover el paisaje; muy abajo ya no importa. */
+/** Hasta dónde se ha bajado, para el velo superior; muy abajo ya no importa. */
 fun LazyGridState.desplazado(): Float = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else 100_000f
 
 @Composable
@@ -67,8 +65,8 @@ fun SeccionMedios(modelo: Modelo, video: Boolean, estado: LazyGridState, porCarp
     val columnas = if (porCarpetas) 2 else if (video) 2 else 3
     RejillaMedios(columnas, estado, if (porCarpetas || video) 10.dp else 5.dp) {
         item(span = { GridItemSpan(maxLineSpan) }, contentType = "cabeza") {
-            Column(Modifier.padding(top = ALTO_PAISAJE - 92.dp)) {
-                Texto(if (video) "Videos" else "Imágenes", tam = 32.sp, peso = FontWeight.Bold)
+            Column(Modifier.statusBarsPadding().padding(top = 18.dp)) {
+                Texto(if (video) "Videos" else "Imágenes", tam = 40.sp, peso = FontWeight.Bold)
                 Texto(
                     if (modelo.cargando) " " else if (video) cuenta(medios.size, "video", "videos") else cuenta(medios.size, "imagen", "imágenes"),
                     tam = 13.5.sp, color = Paleta.Suave,
@@ -93,7 +91,7 @@ fun SeccionMedios(modelo: Modelo, video: Boolean, estado: LazyGridState, porCarp
 private fun AvisoParcial() {
     val act = LocalActividad.current
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(Paleta.Panel).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(16.dp)).borde(RoundedCornerShape(16.dp)).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Texto("Solo ve los archivos que permitió.", Modifier.weight(1f), tam = 12.5.sp, color = Paleta.Suave)
@@ -186,7 +184,7 @@ fun BoxScope.Marca(marcada: Boolean, radio: Dp) {
 
 @Composable
 private fun TarjetaCarpeta(c: Carpeta, video: Boolean, onToque: () -> Unit) {
-    Column(Modifier.fillMaxWidth().toque(onToque = onToque).clip(RoundedCornerShape(22.dp)).background(Paleta.Panel)) {
+    Column(Modifier.fillMaxWidth().toque(onToque = onToque).clip(RoundedCornerShape(22.dp)).borde(RoundedCornerShape(22.dp))) {
         AsyncImage(Miniatura(c.portada), null, Modifier.fillMaxWidth().aspectRatio(1.12f).background(Paleta.Relieve), contentScale = ContentScale.Crop)
         Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
             Texto(c.nombre, tam = 14.sp, peso = FontWeight.Medium, lineas = 1)
@@ -222,7 +220,7 @@ fun BarraSeleccion(modelo: Modelo, modifier: Modifier = Modifier) {
         enter = slideInVertically(tween(220)) { it } + fadeIn(), exit = slideOutVertically(tween(180)) { it } + fadeOut(),
     ) {
         BackHandler { modelo.seleccion.clear() }
-        Column(Modifier.fillMaxWidth().background(Paleta.Relieve).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Column(Modifier.fillMaxWidth().background(Paleta.Panel).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BotonIcono(Ico.Cerrar, "Cancelar selección") { modelo.seleccion.clear() }
                 Texto(cuenta(modelo.seleccion.size, "elegido", "elegidos"), Modifier.weight(1f), peso = FontWeight.Medium)
@@ -288,7 +286,7 @@ fun VistaPapelera(modelo: Modelo) {
         if (modelo.seleccion.isNotEmpty()) {
             val l = modelo.seleccion.values.toList()
             Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Paleta.Relieve).navigationBarsPadding().padding(16.dp),
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Paleta.Panel).navigationBarsPadding().padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Pildora("Eliminar", Modifier.weight(1f), Ico.Borrar) { act.acciones.borrarDelTodo(l) { version++ } }

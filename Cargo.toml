@@ -1,6 +1,6 @@
 [package]
 name = "repromedia"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 description = "Repromedia: reproductor de video, audio e imágenes"
 authors = ["Bernardo Funes"]
@@ -12,7 +12,6 @@ path = "src/main.rs"
 
 [dependencies]
 eframe = { version = "0.38.1", default-features = false, features = ["glow", "system_fonts"] }
-egui-phosphor = { version = "0.15", default-features = false, features = ["regular", "fill"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "ico", "tga", "pnm", "hdr", "exr", "qoi", "dds", "ff", "rayon"] }
 resvg = { version = "0.51", default-features = false, features = ["text", "system-fonts", "raster-images"] }
 lofty = "0.26"

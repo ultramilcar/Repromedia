@@ -1,2 +1,3 @@
+- Diseño nuevo en negro, blanco y grises, con iconos planos de línea y sin la ilustración de arriba.
 - En los videos ya se puede deslizar a los lados para pasar al siguiente o al anterior, como en las imágenes. Se conservan el giro de la pantalla y el silencio.
 - Al volver de editar, el visor sigue en el mismo video o imagen.

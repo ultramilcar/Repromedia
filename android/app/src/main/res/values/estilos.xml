@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="fondo">#06141B</color>
+    <color name="fondo">#0A0A0A</color>
     <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fondo</item>
         <item name="android:colorBackground">@color/fondo</item>
-        <item name="android:colorAccent">#9BA8AB</item>
+        <item name="android:colorAccent">#B5B5B5</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>

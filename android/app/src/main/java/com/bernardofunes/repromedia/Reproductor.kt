@@ -93,8 +93,8 @@ fun Lamina(player: Player, modifier: Modifier = Modifier) {
             PlayerView(c).apply {
                 useController = false
                 layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-                setShutterBackgroundColor(0xFF06141B.toInt())
-                setBackgroundColor(0xFF06141B.toInt())
+                setShutterBackgroundColor(0xFF0A0A0A.toInt())
+                setBackgroundColor(0xFF0A0A0A.toInt())
             }
         },
         modifier = modifier,
@@ -345,7 +345,7 @@ fun Reproductor(
                     Modifier.align(Alignment.BottomCenter)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                         .padding(horizontal = 14.dp, vertical = 12.dp).widthIn(max = 760.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp)).background(Paleta.Panel.copy(alpha = .94f)).padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
+                        .clip(RoundedCornerShape(26.dp)).background(Paleta.Panel.copy(alpha = .94f)).borde(RoundedCornerShape(26.dp)).padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
                 ) {
                     val f = arrastre ?: if (dur > 0) pos.toFloat() / dur else 0f
                     LineaTiempo(f, Modifier.padding(end = 8.dp), "Línea de tiempo", onArrastre = {
@@ -405,11 +405,10 @@ private fun MediaLuna(derecha: Boolean) = GenericShape { s, _ ->
 private fun BotonSalto(adelante: Boolean, onToque: () -> Unit) {
     Box(
         Modifier.size(58.dp).toque(descripcion = if (adelante) "Avanzar 15 segundos" else "Retroceder 15 segundos", onToque = onToque)
-            .clip(CircleShape).background(Paleta.Panel.copy(alpha = .9f)),
+            .clip(CircleShape).background(Paleta.Fondo.copy(alpha = .8f)).borde(color = Paleta.Gris),
         contentAlignment = Alignment.Center,
     ) {
-        Icono(if (adelante) Ico.Adelantar else Ico.Retroceder, 38.dp)
-        Texto("15", tam = 10.sp, peso = FontWeight.Bold)
+        Icono(if (adelante) Ico.Adelantar else Ico.Retroceder, 32.dp)
     }
 }
 

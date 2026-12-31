@@ -55,7 +55,7 @@ fun ControlesVisor(visible: Boolean, titulo: String, detalle: String?, acciones:
                     Modifier.align(Alignment.BottomCenter)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                         .padding(horizontal = 16.dp, vertical = 12.dp).widthIn(max = 460.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp)).background(Paleta.Panel.copy(alpha = .94f)).padding(vertical = 8.dp),
+                        .clip(RoundedCornerShape(26.dp)).background(Paleta.Panel.copy(alpha = .94f)).borde(RoundedCornerShape(26.dp)).padding(vertical = 8.dp),
                 ) {
                     acciones.forEach { a ->
                         Column(

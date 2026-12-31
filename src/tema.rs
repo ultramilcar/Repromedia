@@ -1,16 +1,15 @@
-//! Paleta y piezas visuales con relieve suave.
+//! Paleta y piezas visuales: planas, con bordes finos y sin sombras.
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, CursorIcon, FontData, FontDefinitions, FontFamily, FontId, Mesh, Painter, Pos2, Rect,
     Response, Sense, Shadow, Shape, Stroke, StrokeKind, TextureId, Ui, Vec2, pos2, vec2,
 };
-use egui_phosphor::Variant;
 
-pub const FONDO: Color32 = Color32::from_rgb(0x06, 0x14, 0x1B);
-pub const PANEL: Color32 = Color32::from_rgb(0x11, 0x21, 0x2D);
-pub const RELIEVE: Color32 = Color32::from_rgb(0x25, 0x37, 0x45);
-pub const GRIS: Color32 = Color32::from_rgb(0x4A, 0x5C, 0x6A);
-pub const SUAVE: Color32 = Color32::from_rgb(0x9B, 0xA8, 0xAB);
-pub const CLARO: Color32 = Color32::from_rgb(0xCC, 0xD0, 0xCF);
+pub const FONDO: Color32 = Color32::from_rgb(0x0A, 0x0A, 0x0A);
+pub const PANEL: Color32 = Color32::from_rgb(0x17, 0x17, 0x17);
+pub const RELIEVE: Color32 = Color32::from_rgb(0x2E, 0x2E, 0x2E);
+pub const GRIS: Color32 = Color32::from_rgb(0x55, 0x55, 0x55);
+pub const SUAVE: Color32 = Color32::from_rgb(0xB5, 0xB5, 0xB5);
+pub const CLARO: Color32 = Color32::from_rgb(0xF5, 0xF5, 0xF3);
 
 pub fn mezcla(a: Color32, b: Color32, t: f32) -> Color32 {
     let t = t.clamp(0.0, 1.0);
@@ -46,8 +45,8 @@ pub fn instalar(ctx: &egui::Context) {
     poner("poppins", include_bytes!("../recursos/Poppins-Regular.ttf"));
     poner("poppins-medio", include_bytes!("../recursos/Poppins-Medium.ttf"));
     poner("poppins-negrita", include_bytes!("../recursos/Poppins-Bold.ttf"));
-    poner("ph", Variant::Regular.font_bytes());
-    poner("ph-lleno", Variant::Fill.font_bytes());
+    poner("ph", include_bytes!("../recursos/iconos.ttf"));
+    poner("ph-lleno", include_bytes!("../recursos/iconos-lleno.ttf"));
     for (fam, fuentes) in [
         (FontFamily::Proportional, vec!["poppins", "ph"]),
         (FontFamily::Monospace, vec!["poppins", "ph"]),
@@ -71,8 +70,8 @@ pub fn instalar(ctx: &egui::Context) {
         v.window_stroke = Stroke::new(1.0, RELIEVE);
         v.window_corner_radius = CornerRadius::same(18);
         v.menu_corner_radius = CornerRadius::same(12);
-        v.window_shadow = Shadow { offset: [0, 10], blur: 34, spread: 0, color: Color32::from_black_alpha(150) };
-        v.popup_shadow = Shadow { offset: [0, 6], blur: 20, spread: 0, color: Color32::from_black_alpha(130) };
+        v.window_shadow = Shadow::NONE;
+        v.popup_shadow = Shadow::NONE;
         v.selection.bg_fill = GRIS;
         v.selection.stroke = Stroke::new(1.0, CLARO);
         for (w, fondo) in [
@@ -102,63 +101,27 @@ pub fn instalar(ctx: &egui::Context) {
     });
 }
 
-/// Fondo con luz suave desde arriba a la izquierda.
 pub fn fondo(p: &Painter, r: Rect) {
-    let mut m = Mesh::default();
-    m.colored_vertex(r.left_top(), mezcla(PANEL, RELIEVE, 0.35));
-    m.colored_vertex(r.right_top(), PANEL);
-    m.colored_vertex(r.right_bottom(), FONDO);
-    m.colored_vertex(r.left_bottom(), mezcla(FONDO, PANEL, 0.6));
-    m.add_triangle(0, 1, 2);
-    m.add_triangle(0, 2, 3);
-    p.add(m);
+    p.rect_filled(r, 0, FONDO);
 }
 
-fn disco_degradado(p: &Painter, c: Pos2, r: f32, arriba: Color32, abajo: Color32) {
-    let n = 72;
-    let mut m = Mesh::default();
-    m.colored_vertex(c, mezcla(arriba, abajo, 0.5));
-    for i in 0..n {
-        let a = i as f32 / n as f32 * std::f32::consts::TAU;
-        let d = vec2(a.cos(), a.sin());
-        m.colored_vertex(c + d * r, mezcla(arriba, abajo, (d.x + d.y) / 2.83 + 0.5));
-        m.add_triangle(0, 1 + i, 1 + (i + 1) % n);
-    }
-    p.add(m);
+/// Barra o panel.
+pub fn panel(p: &Painter, r: Rect, radio: u8, opaco: bool) {
+    p.rect(r, radio, if opaco { PANEL } else { con_alfa(PANEL, 240) }, Stroke::new(1.0, RELIEVE), StrokeKind::Inside);
 }
 
-/// Círculo en relieve: luz arriba a la izquierda, sombra abajo a la derecha.
-pub fn circulo_relieve(p: &Painter, c: Pos2, r: f32, encima: f32, hundido: bool) {
-    let caja = Rect::from_center_size(c, Vec2::splat(r * 2.0));
-    let esq = CornerRadius::same(r.min(255.0) as u8);
-    let k = (r / 34.0).clamp(0.6, 3.0);
-    if !hundido {
-        let d = (7.0 * k) as i8;
-        p.add(Shadow { offset: [d, d], blur: (18.0 * k) as u8, spread: 0, color: Color32::from_black_alpha(130) }.as_shape(caja, esq));
-        let l = -(5.0 * k) as i8;
-        p.add(Shadow { offset: [l, l], blur: (16.0 * k) as u8, spread: 0, color: con_alfa(GRIS, 46) }.as_shape(caja, esq));
-    }
-    let (a, b) = (mezcla(PANEL, RELIEVE, 0.75 + 0.25 * encima), mezcla(FONDO, PANEL, 0.75 + 0.4 * encima));
-    let (a, b) = if hundido { (b, a) } else { (a, b) };
-    disco_degradado(p, c, r, a, b);
-    p.circle_stroke(c, r - 0.4, Stroke::new(1.2, con_alfa(GRIS, if hundido { 60 } else { 80 + (60.0 * encima) as u8 })));
-}
-
-/// Barra o panel en relieve.
-pub fn panel_relieve(p: &Painter, r: Rect, radio: u8, opaco: bool) {
-    p.add(Shadow { offset: [6, 10], blur: 30, spread: 0, color: Color32::from_black_alpha(150) }.as_shape(r, radio));
-    p.add(Shadow { offset: [-3, -3], blur: 14, spread: 0, color: con_alfa(GRIS, 26) }.as_shape(r, radio));
-    p.rect(r, radio, if opaco { PANEL } else { con_alfa(PANEL, 238) }, Stroke::new(1.0, con_alfa(GRIS, 90)), StrokeKind::Inside);
-}
-
-/// Botón redondo grande en relieve.
-pub fn boton_redondo(ui: &mut Ui, id: &str, c: Pos2, r: f32, icono: &str, pista: &str, activo: bool) -> Response {
+/// Botón redondo. `fuerte` lo llena de blanco: es la acción principal.
+pub fn boton_redondo(ui: &mut Ui, id: &str, c: Pos2, r: f32, icono: &str, pista: &str, activo: bool, fuerte: bool) -> Response {
     let caja = Rect::from_center_size(c, Vec2::splat(r * 2.0));
     let resp = ui.interact(caja, ui.scope_id().with(id), if activo { Sense::click() } else { Sense::hover() });
     let e = ui.ctx().animate_bool(resp.id, activo && resp.hovered());
     let hundido = resp.is_pointer_button_down_on();
-    circulo_relieve(ui.painter(), c, r, e, hundido);
-    let col = if activo { mezcla(CLARO, Color32::WHITE, e * 0.6) } else { GRIS };
+    let (relleno, borde, col) = match (fuerte, activo) {
+        (true, _) => (if hundido { SUAVE } else { mezcla(CLARO, Color32::WHITE, e) }, Color32::TRANSPARENT, FONDO),
+        (false, true) => (if hundido { GRIS } else { mezcla(FONDO, RELIEVE, e) }, mezcla(GRIS, SUAVE, e), CLARO),
+        (false, false) => (FONDO, RELIEVE, GRIS),
+    };
+    ui.painter().circle(c, r - 0.5, relleno, Stroke::new(1.0, borde));
     ui.painter().text(c, Align2::CENTER_CENTER, icono, lleno(r * 0.72), col);
     if activo { resp.on_hover_cursor(CursorIcon::PointingHand).on_hover_text(pista) } else { resp }
 }
@@ -201,16 +164,13 @@ pub fn pildora(ui: &mut Ui, icono: &str, texto: &str, fuerte: bool, activo: bool
     let e = ui.ctx().animate_bool(resp.id, activo && resp.hovered());
     let hundido = activo && resp.is_pointer_button_down_on();
     let p = ui.painter();
-    if activo && !hundido {
-        p.add(Shadow { offset: [3, 4], blur: 12, spread: 0, color: Color32::from_black_alpha(110) }.as_shape(caja, 18));
-    }
     let fondo = match (fuerte && activo, hundido) {
         (true, false) => mezcla(CLARO, Color32::WHITE, e * 0.5),
         (true, true) => SUAVE,
-        (false, false) => mezcla(mezcla(PANEL, RELIEVE, 0.7), GRIS, e * 0.5),
-        (false, true) => PANEL,
+        (false, false) => con_alfa(RELIEVE, (e * 255.0) as u8),
+        (false, true) => GRIS,
     };
-    p.rect(caja, 18, fondo, Stroke::new(1.0, con_alfa(GRIS, if fuerte { 0 } else { 110 })), StrokeKind::Inside);
+    p.rect(caja, 18, fondo, Stroke::new(1.0, if fuerte && activo { Color32::TRANSPARENT } else if activo { GRIS } else { RELIEVE }), StrokeKind::Inside);
     let mut x = caja.left() + 15.0;
     if ancho_ico > 0.0 {
         p.text(pos2(x + 8.0, caja.center().y), Align2::CENTER_CENTER, icono, trazo(17.0), tinta);
@@ -238,39 +198,12 @@ pub fn deslizador(ui: &mut Ui, ancho: f32, valor: f32) -> Option<f32> {
     nuevo
 }
 
-/// Disco de vinilo con la carátula al centro.
+/// Disco plano de líneas finas con la carátula al centro.
 pub fn vinilo(p: &Painter, c: Pos2, r: f32, angulo: f32, caratula: Option<TextureId>) {
-    // Base en relieve.
-    circulo_relieve(p, c, r, 0.0, false);
-    let rd = r * 0.86;
-    disco_degradado(p, c, rd, Color32::from_rgb(0x0B, 0x19, 0x22), Color32::from_rgb(0x03, 0x0B, 0x10));
-    p.circle_stroke(c, rd, Stroke::new(1.5, Color32::from_black_alpha(170)));
-    // Surcos.
-    let interior = r * 0.56;
-    let n = 15;
-    for i in 1..n {
-        let q = interior + (rd - interior) * i as f32 / n as f32;
-        let a = if i % 4 == 0 { 34 } else { 17 };
-        p.circle_stroke(c, q, Stroke::new(1.0, con_alfa(GRIS, a)));
-    }
-    // Reflejos fijos, como la luz sobre un disco que gira.
-    for centro in [-2.2f32, 0.94] {
-        let (pasos, media) = (18, 0.38);
-        let mut m = Mesh::default();
-        for i in 0..=pasos {
-            let t = i as f32 / pasos as f32;
-            let a = centro + (t * 2.0 - 1.0) * media;
-            let brillo = ((t * std::f32::consts::PI).sin().powi(2) * 30.0) as u8;
-            let d = vec2(a.cos(), a.sin());
-            m.colored_vertex(c + d * (interior + 1.0), con_alfa(SUAVE, brillo / 2));
-            m.colored_vertex(c + d * (rd - 2.0), con_alfa(SUAVE, brillo));
-            if i > 0 {
-                let k = (i as u32) * 2;
-                m.add_triangle(k - 2, k - 1, k);
-                m.add_triangle(k - 1, k, k + 1);
-            }
-        }
-        p.add(m);
+    p.circle(c, r - 0.5, FONDO, Stroke::new(1.0, GRIS));
+    let interior = r * 0.62;
+    for i in 1..6 {
+        p.circle_stroke(c, interior + (r - interior) * i as f32 / 6.0, Stroke::new(1.0, RELIEVE));
     }
     // Carátula.
     let rc = interior;
@@ -296,16 +229,16 @@ pub fn vinilo(p: &Painter, c: Pos2, r: f32, angulo: f32, caratula: Option<Textur
             p.add(m);
         }
         None => {
-            disco_degradado(p, c, rc, GRIS, PANEL);
-            let g = p.layout_no_wrap(egui_phosphor::regular::MUSIC_NOTES.into(), trazo(rc * 0.8), CLARO);
+            p.circle_filled(c, rc, PANEL);
+            let g = p.layout_no_wrap(crate::iconos::MUSIC_NOTES.into(), trazo(rc * 0.8), CLARO);
             let rot = egui::emath::Rot2::from_angle(angulo);
             let pos = c - rot * (g.size() / 2.0);
             p.add(Shape::Text(egui::epaint::TextShape::new(pos, g, CLARO).with_angle(angulo)));
         }
     }
-    p.circle_stroke(c, rc, Stroke::new(2.0, Color32::from_black_alpha(190)));
-    p.circle_filled(c, r * 0.035, FONDO);
-    p.circle_stroke(c, r * 0.035, Stroke::new(1.0, con_alfa(SUAVE, 90)));
+    p.circle_stroke(c, rc, Stroke::new(1.0, GRIS));
+    p.circle_filled(c, r * 0.05, FONDO);
+    p.circle_stroke(c, r * 0.05, Stroke::new(1.0, GRIS));
 }
 
 /// Texto en una línea que se corta con «…» si no cabe.

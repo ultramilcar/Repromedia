@@ -89,7 +89,6 @@ private fun Inicio(modelo: Modelo) {
     LaunchedEffect(s) { if (s != Seccion.Boveda && modelo.tarea == null) modelo.cerrarBoveda() }
 
     Box(Modifier.fillMaxSize()) {
-        Paisaje(s, { if (cerradaVista) 0f else actual.desplazado() }, Modifier.fillMaxWidth().height(ALTO_PAISAJE))
         AnimatedContent(
             s, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "seccion",
         ) { sec ->
@@ -105,8 +104,8 @@ private fun Inicio(modelo: Modelo) {
         VeloSuperior(velo)
         if (velo < .5f) {
             BotonIcono(
-                Ico.Ajustes, "Ajustes", Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 12.dp, top = 6.dp),
-                fondo = Paleta.Panel.copy(alpha = .55f), caja = 42.dp, tam = 22.dp,
+                Ico.Ajustes, "Ajustes", Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 16.dp, top = 22.dp).borde(color = Paleta.Gris),
+                caja = 44.dp, tam = 22.dp,
             ) { modelo.abrir(Pantalla.Ajustes) }
         }
         if (modelo.seleccion.isEmpty() && !modelo.ocultarBarra) {
@@ -121,7 +120,9 @@ private fun Inicio(modelo: Modelo) {
 @Composable
 private fun PedirPermiso(act: MainActivity) {
     Box(Modifier.fillMaxSize()) {
-        Paisaje(Seccion.Videos, { 0f }, Modifier.fillMaxWidth().fillMaxHeight(.52f))
+        Row(Modifier.align(Alignment.Center).padding(bottom = 150.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Seccion.entries.forEach { Box(Modifier.size(76.dp).borde(color = Paleta.Gris), contentAlignment = Alignment.Center) { Icono(it.glifo, 30.dp) } }
+        }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -165,7 +166,7 @@ private fun EnCurso(t: Tarea) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(36.dp).widthIn(max = 340.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Paleta.Panel).padding(24.dp),
+            Modifier.padding(36.dp).widthIn(max = 340.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Paleta.Panel).borde(RoundedCornerShape(26.dp)).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (t.avance == null) Girando(32.dp) else Avance(t.avance)

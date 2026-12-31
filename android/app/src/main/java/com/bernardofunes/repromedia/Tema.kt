@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -45,14 +46,14 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Paleta oficial de Repromedia. Diseño plano: sin sombras ni relieve. */
+/** Paleta oficial de Repromedia: negro, blanco y grises. Diseño plano, con bordes finos y sin sombras. */
 object Paleta {
-    val Fondo = Color(0xFF06141B)
-    val Panel = Color(0xFF11212D)
-    val Relieve = Color(0xFF253745)
-    val Gris = Color(0xFF4A5C6A)
-    val Suave = Color(0xFF9BA8AB)
-    val Claro = Color(0xFFCCD0CF)
+    val Fondo = Color(0xFF0A0A0A)
+    val Panel = Color(0xFF171717)
+    val Relieve = Color(0xFF2E2E2E)
+    val Gris = Color(0xFF555555)
+    val Suave = Color(0xFFB5B5B5)
+    val Claro = Color(0xFFF5F5F3)
 }
 
 val Poppins = FontFamily(
@@ -60,8 +61,11 @@ val Poppins = FontFamily(
     Font(R.font.poppins_medium, FontWeight.Medium),
     Font(R.font.poppins_bold, FontWeight.Bold),
 )
-private val Phosphor = FontFamily(Font(R.font.phosphor))
-private val PhosphorLleno = FontFamily(Font(R.font.phosphor_lleno))
+private val Iconos = FontFamily(Font(R.font.iconos))
+private val IconosLlenos = FontFamily(Font(R.font.iconos_lleno))
+
+/** Borde fino que distingue tarjetas y botones sobre el fondo negro. */
+fun Modifier.borde(forma: androidx.compose.ui.graphics.Shape = CircleShape, color: Color = Paleta.Relieve): Modifier = border(1.dp, color, forma)
 
 @Composable
 fun Texto(
@@ -86,7 +90,7 @@ fun Texto(
     )
 }
 
-/** Dibuja un icono de la fuente Phosphor. Su tamaño no cambia con la letra del teléfono. */
+/** Dibuja un icono de la fuente de la aplicación. Su tamaño no cambia con la letra del teléfono. */
 @Composable
 fun Icono(glifo: String, tam: Dp = 24.dp, color: Color = Paleta.Claro, lleno: Boolean = false, modifier: Modifier = Modifier) {
     val sp = with(LocalDensity.current) { tam.toSp() }
@@ -94,7 +98,7 @@ fun Icono(glifo: String, tam: Dp = 24.dp, color: Color = Paleta.Claro, lleno: Bo
         BasicText(
             glifo,
             style = TextStyle(
-                color = color, fontSize = sp, lineHeight = sp, fontFamily = if (lleno) PhosphorLleno else Phosphor,
+                color = color, fontSize = sp, lineHeight = sp, fontFamily = if (lleno) IconosLlenos else Iconos,
                 platformStyle = PlatformTextStyle(includeFontPadding = false),
                 lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
             ),
@@ -165,7 +169,8 @@ fun Pildora(
             .heightIn(min = 46.dp)
             .toque(activo, onToque = onToque)
             .clip(RoundedCornerShape(23.dp))
-            .background(if (fuerte) Paleta.Claro else Paleta.Relieve)
+            .background(if (fuerte) Paleta.Claro else Color.Transparent)
+            .borde(RoundedCornerShape(23.dp), if (fuerte) Paleta.Claro else Paleta.Gris)
             .padding(horizontal = 18.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -189,15 +194,15 @@ fun Girando(tam: Dp = 26.dp, color: Color = Paleta.Suave) {
 @Composable
 fun Selector(opciones: List<String>, elegida: Int, modifier: Modifier = Modifier, onElegir: (Int) -> Unit) {
     val pos by animateFloatAsState(elegida.toFloat(), tween(220), label = "selector")
-    BoxWithConstraints(modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(21.dp)).background(Paleta.Panel)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(21.dp)).borde(RoundedCornerShape(21.dp))) {
         val w = maxWidth / opciones.size
         Box(
-            Modifier.offset(x = w * pos).width(w).fillMaxHeight().padding(4.dp).clip(RoundedCornerShape(17.dp)).background(Paleta.Relieve),
+            Modifier.offset(x = w * pos).width(w).fillMaxHeight().padding(4.dp).clip(RoundedCornerShape(17.dp)).background(Paleta.Claro),
         )
         Row(Modifier.fillMaxSize()) {
             opciones.forEachIndexed { i, t ->
                 Box(Modifier.weight(1f).fillMaxHeight().toque { onElegir(i) }, contentAlignment = Alignment.Center) {
-                    Texto(t, tam = 13.sp, peso = FontWeight.Medium, color = if (i == elegida) Paleta.Claro else Paleta.Suave, lineas = 1)
+                    Texto(t, tam = 13.sp, peso = FontWeight.Medium, color = if (i == elegida) Paleta.Fondo else Paleta.Suave, lineas = 1)
                 }
             }
         }
@@ -209,7 +214,7 @@ fun Selector(opciones: List<String>, elegida: Int, modifier: Modifier = Modifier
 fun Dialogo(onCerrar: () -> Unit, contenido: @Composable ColumnScope.() -> Unit) {
     androidx.compose.ui.window.Dialog(onCerrar) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Paleta.Panel).padding(24.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Paleta.Panel).borde(RoundedCornerShape(26.dp)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             content = contenido,
         )

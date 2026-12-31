@@ -54,7 +54,7 @@ fun VistaAjustes(modelo: Modelo) {
                 Fila(Ico.Actualizar, "Buscar actualizaciones", "Tiene la versión ${BuildConfig.VERSION_NAME}") { Actualizador.buscar(modelo) }
             }
             Texto(
-                "Bernardo Funes · San Salvador, El Salvador\nIconos Phosphor (MIT) · Letra Poppins (OFL)",
+                "Bernardo Funes · San Salvador, El Salvador\nIconos Hugeicons (MIT) · Letra Poppins (OFL)",
                 Modifier.padding(vertical = 26.dp, horizontal = 6.dp), tam = 11.5.sp, color = Paleta.Gris, alto = 18.sp,
             )
         }
@@ -130,7 +130,7 @@ private fun PantallaPin(modelo: Modelo, p: Pedido, onCerrar: () -> Unit, onCambi
 @Composable
 private fun Grupo(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
     Texto(titulo, Modifier.padding(start = 6.dp, top = 24.dp, bottom = 8.dp), tam = 13.sp, peso = FontWeight.Medium, color = Paleta.Suave)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Paleta.Panel), content = contenido)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).borde(RoundedCornerShape(22.dp)), content = contenido)
 }
 
 @Composable

@@ -225,7 +225,7 @@ fun Teclado(
 @Composable
 private fun Tecla(d: String, activo: Boolean, onToque: () -> Unit) {
     Box(Modifier.size(78.dp, 64.dp).toque(activo, d, onToque = onToque), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(56.dp).clip(CircleShape).background(Paleta.Panel), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(58.dp).clip(CircleShape).borde(), contentAlignment = Alignment.Center) {
             Texto(d, tam = 23.sp, peso = FontWeight.Medium)
         }
     }
@@ -247,8 +247,8 @@ private fun ContenidoBoveda(modelo: Modelo, estado: LazyGridState) {
     Box(Modifier.fillMaxSize()) {
         RejillaMedios(3, estado, 5.dp) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.padding(top = ALTO_PAISAJE - 92.dp)) {
-                    Texto("Bóveda", tam = 32.sp, peso = FontWeight.Bold)
+                Column(Modifier.statusBarsPadding().padding(top = 18.dp)) {
+                    Texto("Bóveda", tam = 40.sp, peso = FontWeight.Bold)
                     Texto(cuenta(todos.size, "archivo protegido", "archivos protegidos"), tam = 13.5.sp, color = Paleta.Suave)
                     Row(Modifier.padding(top = 18.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Selector(listOf("Todo", "Videos", "Imágenes"), filtro, Modifier.weight(1f)) { filtro = it }
@@ -282,7 +282,7 @@ private fun ContenidoBoveda(modelo: Modelo, estado: LazyGridState) {
             BackHandler { elegidos.clear() }
             val l = elegidos.values.toList()
             Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Paleta.Relieve).navigationBarsPadding().padding(14.dp),
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Paleta.Panel).navigationBarsPadding().padding(14.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 BotonIcono(Ico.Cerrar, "Cancelar selección") { elegidos.clear() }
@@ -323,7 +323,7 @@ fun ElegirParaBoveda(modelo: Modelo) {
         }
         VeloSuperior(1f)
         if (modelo.seleccion.isNotEmpty()) {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Paleta.Relieve).navigationBarsPadding().padding(16.dp)) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Paleta.Panel).navigationBarsPadding().padding(16.dp)) {
                 Pildora("Guardar ${cuenta(modelo.seleccion.size, "archivo", "archivos")}", Modifier.fillMaxWidth(), Ico.Boveda, fuerte = true) {
                     modelo.moverABoveda(act, modelo.seleccion.values.toList()) { modelo.pila.remove(Pantalla.Elegir) }
                 }
