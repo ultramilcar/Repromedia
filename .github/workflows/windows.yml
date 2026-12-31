@@ -3,7 +3,7 @@ name: Windows
 on:
   push:
     branches: ["main", "windows"]
-    paths-ignore: ["android/**", ".github/workflows/android.yml", ".github/workflows/publicar.yml", "README.md"]
+    paths-ignore: ["android/**", ".github/workflows/android.yml", ".github/workflows/publicar.yml", "README.md", "publicaciones/**"]
   workflow_dispatch:
 
 permissions:

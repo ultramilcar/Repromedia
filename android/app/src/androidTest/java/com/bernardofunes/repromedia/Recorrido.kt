@@ -55,6 +55,20 @@ class Recorrido {
     private fun tocar(desc: String) = tocar(By.desc(desc))
     private fun tocarTexto(t: String) = tocar(By.text(t))
 
+    /** Pausa el video; si los controles ya se ocultaron, los vuelve a mostrar. */
+    private fun pausar() {
+        repeat(5) {
+            val b = d.wait(Until.findObject(By.desc("Pausar")), 2_500)
+            if (b != null) {
+                runCatching { b.click() }
+                if (d.wait(Until.hasObject(By.desc("Reproducir")), 1_500)) return
+            } else {
+                d.click(d.displayWidth / 2, d.displayHeight / 5)
+            }
+        }
+        ver(By.desc("Reproducir"))
+    }
+
     private fun permitir() {
         val b = d.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("Allow|Permitir|Move to trash|Delete", java.util.regex.Pattern.CASE_INSENSITIVE)).clickable(true)), 12_000)
         if (b == null) foto("error-permiso")
@@ -114,9 +128,8 @@ class Recorrido {
         tocarTexto("Recientes")
         SystemClock.sleep(800)
         d.findObjects(By.descStartsWith("Video de ")).first().click()
-        ver(By.desc("Pausar"))
-        SystemClock.sleep(1200)
-        tocar("Pausar")
+        SystemClock.sleep(1500)
+        pausar()
         foto("09-reproductor")
         val c = Point(d.displayWidth * 4 / 5, d.displayHeight / 3)
         fun doble(x: Int) {
@@ -126,13 +139,15 @@ class Recorrido {
         SystemClock.sleep(120)
         d.takeScreenshot(File(salida, "10-doble-toque.png"))
         SystemClock.sleep(900)
-        if (!d.hasObject(By.desc("Silenciar"))) d.click(d.displayWidth / 2, d.displayHeight / 4)
+        ver(By.text(java.util.regex.Pattern.compile("0:(1[5-9]|2[0-4])"))) // avanzó 15 segundos
+        doble(d.displayWidth / 5)
+        SystemClock.sleep(900)
+        ver(By.text(java.util.regex.Pattern.compile("0:0\\d"))) // y los retrocedió
         tocar("Silenciar")
         ver(By.desc("Activar sonido"))
         foto("11-silencio")
         tocar("Girar pantalla")
         SystemClock.sleep(1800)
-        if (!d.hasObject(By.desc("Girar pantalla"))) d.click(d.displayWidth / 2, d.displayHeight / 4)
         foto("12-acostado")
         tocar("Atrás")
         SystemClock.sleep(1500)
@@ -196,9 +211,8 @@ class Recorrido {
         pin("2580")
         ver(By.text("3 archivos protegidos"))
         ver(By.desc("Video protegido")).click()
-        ver(By.desc("Pausar"))
-        SystemClock.sleep(1500)
-        tocar("Pausar")
+        SystemClock.sleep(2500)
+        pausar()
         foto("21-video-boveda")
         assertTrue("el video cifrado no avanza", d.hasObject(By.text(java.util.regex.Pattern.compile("0:0[1-9]"))))
         tocar("Atrás")

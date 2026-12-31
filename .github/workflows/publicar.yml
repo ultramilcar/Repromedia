@@ -1,29 +1,90 @@
 name: Publicar
 
-# Se inicia a mano: Actions > Publicar > Run workflow.
-# Toma el instalador que ya se compiló y probó en main y lo publica con la versión de Cargo.toml.
+# Se inicia a mano: Actions > Publicar > Run workflow, y se elige Android o Windows.
+# Publica lo que ya se compiló y probó en main; no compila nada nuevo.
 on:
   workflow_dispatch:
+    inputs:
+      para:
+        description: "Qué publicar"
+        type: choice
+        options: ["Android", "Windows"]
+        default: "Android"
 
 permissions:
   contents: write
   actions: read
 
+concurrency: publicar
+
 jobs:
-  publicar:
-    if: github.ref == 'refs/heads/main'
+  windows:
+    if: github.ref == 'refs/heads/main' && inputs.para == 'Windows'
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - run: |
           set -euo pipefail
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          if gh release view "v$v" >/dev/null 2>&1; then echo "::error::La versión $v ya está publicada"; exit 1; fi
-          r=$(gh run list -w windows.yml -c "$GITHUB_SHA" -s success -L 1 --json databaseId -q '.[0].databaseId')
-          if [ -z "$r" ]; then echo "::error::La compilación de Windows de este cambio todavía no termina bien"; exit 1; fi
+          if gh release view "v$v" >/dev/null 2>&1; then echo "::error::La versión $v para Windows ya está publicada"; exit 1; fi
+          read -r r sha < <(gh run list -w windows.yml -b main -s success -L 1 --json databaseId,headSha -q '.[0]|"\(.databaseId) \(.headSha)"')
+          if ! git diff --quiet "$sha" HEAD -- . ':!android' ':!README.md' ':!publicaciones' ':!.github/workflows/android.yml' ':!.github/workflows/publicar.yml'; then
+            echo "::error::La compilación de Windows del último cambio todavía no termina bien"; exit 1
+          fi
           gh run download "$r" -n instalador
           gh release create "v$v" Repromedia-Instalador.exe --latest --target "$GITHUB_SHA" \
             --title "Repromedia $v" --notes-file "publicaciones/v$v.md"
+
+  android:
+    if: github.ref == 'refs/heads/main' && inputs.para == 'Android'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Tomar la versión ya probada
+        run: |
+          set -euo pipefail
+          v=$(sed -n 's/^version=//p' android/version.properties)
+          if gh release view "android-v$v" >/dev/null 2>&1; then echo "::error::La versión $v para Android ya está publicada"; exit 1; fi
+          read -r r sha < <(gh run list -w android.yml -b main -s success -L 1 --json databaseId,headSha -q '.[0]|"\(.databaseId) \(.headSha)"')
+          if ! git diff --quiet "$sha" HEAD -- android; then
+            echo "::error::La compilación de Android del último cambio todavía no termina bien"; exit 1
+          fi
+          gh run download "$r" -n sin-firmar -D "$RUNNER_TEMP/apk"
+          echo "v=$v" >> "$GITHUB_ENV"
+      - name: Firmar
+        env:
+          FIRMA: ${{ secrets.FIRMA }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/py"; "$RUNNER_TEMP/py/bin/pip" install -q "cryptography==45.0.5"
+          export KS_PASS=$(openssl rand -hex 24)
+          "$RUNNER_TEMP/py/bin/python" android/herramientas/firma.py "$RUNNER_TEMP/f.p12"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -c -P 16 4 "$RUNNER_TEMP/apk/app-release-unsigned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/f.p12" --ks-type PKCS12 --ks-pass env:KS_PASS --ks-key-alias repromedia \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --out Repromedia.apk "$RUNNER_TEMP/apk/app-release-unsigned.apk"
+          rm -f "$RUNNER_TEMP/f.p12"
+          huella() { "$BT/apksigner" verify --print-certs "$1" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1; }
+          "$BT/aapt2" dump badging Repromedia.apk | head -1 | grep -F "versionName='$v'"
+          # Con otra firma, los teléfonos rechazarían la actualización: se compara con la versión anterior.
+          a=$(gh release list -L 60 --json tagName,publishedAt -q '[.[]|select(.tagName|startswith("android-v"))]|sort_by(.publishedAt)|last.tagName // ""')
+          if [ -n "$a" ]; then
+            gh release download "$a" -p Repromedia.apk -D "$RUNNER_TEMP/anterior"
+            if [ "$(huella Repromedia.apk)" != "$(huella "$RUNNER_TEMP/anterior/Repromedia.apk")" ]; then
+              echo "::error::El secreto FIRMA no es el mismo con que se publicó $a"; exit 1
+            fi
+          fi
+      - name: Publicar
+        # Sin «latest»: ese lugar es del instalador de Windows, que lo consulta para actualizarse.
+        run: |
+          gh release create "android-v$v" Repromedia.apk --latest=false --target "$GITHUB_SHA" \
+            --title "Repromedia $v para Android" --notes-file "publicaciones/android-v$v.md"

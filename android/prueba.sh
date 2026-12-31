@@ -3,7 +3,7 @@
 set -uo pipefail
 sal="$1"; final="$2"; mkdir -p "$sal"; P=com.bernardofunes.repromedia
 adb wait-for-device; adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
-adb shell settings put global window_animation_scale 1; adb shell settings put system screen_off_timeout 1800000
+adb shell settings put global window_animation_scale 1; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put system screen_off_timeout 1800000
 adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1
 
 m="$RUNNER_TEMP/medios"; mkdir -p "$m/Camera" "$m/WhatsApp Images" "$m/Movies" "$m/Screenshots"
@@ -40,7 +40,7 @@ adb pull /sdcard/Android/data/$P/files/cortes "$RUNNER_TEMP/" >/dev/null 2>&1
 for f in "$RUNNER_TEMP"/cortes/*; do
   n="$(basename "$f")"; o="$(find "$m" -name "$n")"
   echo "$n: $(ffprobe -v error -show_entries stream=codec_type,start_time,duration -of csv=p=0 "$f" | tr '\n' ' ')"
-  $F -i "$f" -frames:v 1 "$RUNNER_TEMP/a.png"; $F -ss 3 -i "$o" -frames:v 1 "$RUNNER_TEMP/b.png"
+  { $F -i "$f" -frames:v 1 "$RUNNER_TEMP/a.png"; $F -ss 3 -i "$o" -frames:v 1 "$RUNNER_TEMP/b.png"; } 2>/dev/null
   echo "   primer cuadro: $(ffmpeg -hide_banner -i "$RUNNER_TEMP/a.png" -i "$RUNNER_TEMP/b.png" -lavfi psnr -f null - 2>&1 | grep -oE "average:[^ ]+")  cuadros: $(ffmpeg -hide_banner -i "$f" -map 0:v -f null - 2>&1 | grep -oE "frame= *[0-9]+" | tail -1)"
 done
 adb logcat -d | grep -E "FATAL|E AndroidRuntime|Prueba |repromedia.*Exception" | tail -60
