@@ -126,6 +126,7 @@ class Boveda(private val ctx: Context) {
     private fun leerLlave() = JSONObject(archivoLlave.readText())
 
     private fun escribir(f: File, datos: ByteArray) {
+        dir.mkdirs()
         val t = File(f.path + ".tmp")
         FileOutputStream(t).use {
             it.write(datos)

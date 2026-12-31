@@ -53,10 +53,11 @@ fun Puerta(modelo: Modelo, estado: Boveda.Estado, modifier: Modifier = Modifier)
         var primero by remember { mutableStateOf<String?>(null) }
         var nota by remember { mutableStateOf<String?>(null) }
         var fallos by remember { mutableIntStateOf(0) }
+        var creando by remember { mutableStateOf(false) }
         Teclado(
             titulo = if (primero == null) "Cree el PIN de su bóveda" else "Repita el PIN",
             nota = nota ?: if (primero == null) "De 4 a 12 números. Nadie puede recuperarlo por usted: guárdelo bien." else "Para confirmar que lo escribió bien.",
-            error = nota != null, fallos = fallos, modifier = modifier,
+            error = nota != null, fallos = fallos, modifier = modifier, activo = !creando, ocupado = creando,
         ) { pin ->
             when {
                 primero == null -> {
@@ -68,8 +69,15 @@ fun Puerta(modelo: Modelo, estado: Boveda.Estado, modifier: Modifier = Modifier)
                     nota = "No coinciden. Escríbalo de nuevo."
                     fallos++
                 }
-                else -> ambito.launch {
-                    runCatching { modelo.boveda.crear(pin) }.onFailure { modelo.avisar("No se pudo crear la bóveda.", true) }
+                else -> {
+                    creando = true
+                    ambito.launch {
+                        runCatching { modelo.boveda.crear(pin) }.onFailure {
+                            primero = null
+                            modelo.avisar("No se pudo crear la bóveda. Inténtelo de nuevo.", true)
+                        }
+                        creando = false
+                    }
                 }
             }
         }
