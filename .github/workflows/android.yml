@@ -31,11 +31,20 @@ jobs:
           gradle --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease 2>&1 | tee "$RUNNER_TEMP/c.txt" | grep -vE "^(> Task|$)" || true
           grep -q "BUILD SUCCESSFUL" "$RUNNER_TEMP/c.txt"
       - name: Firmar la versión de prueba
+        env:
+          FIRMA: "frase que solo sirve para las pruebas"
         run: |
-          keytool -genkeypair -keystore "$RUNNER_TEMP/p.p12" -storetype PKCS12 -storepass prueba123 -alias p -keyalg EC -dname CN=prueba -validity 30 2>/dev/null
+          python3 -m venv "$RUNNER_TEMP/py"; "$RUNNER_TEMP/py/bin/pip" install -q "cryptography==45.0.5"
+          export KS_PASS=$(openssl rand -hex 24)
+          "$RUNNER_TEMP/py/bin/python" herramientas/firma.py "$RUNNER_TEMP/f.p12"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" sign --ks "$RUNNER_TEMP/p.p12" --ks-pass pass:prueba123 --out "$RUNNER_TEMP/final.apk" app/build/outputs/apk/release/app-release-unsigned.apk
-          ls -la "$RUNNER_TEMP/final.apk"
+          "$BT/zipalign" -c -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/f.p12" --ks-type PKCS12 --ks-pass env:KS_PASS --ks-key-alias repromedia \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$RUNNER_TEMP/final.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/final.apk"
+          "$BT/aapt2" dump badging "$RUNNER_TEMP/final.apk" | grep -E "^package|sdkVersion|targetSdk|uses-permission"
+
       - name: Acelerar el emulador
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
