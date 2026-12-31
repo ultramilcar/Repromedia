@@ -87,7 +87,8 @@ fun VisorImagenes(modelo: Modelo, p: Pantalla.VerImagen) {
         LaunchedEffect(Unit) { modelo.pila.remove(p) }
         return
     }
-    val hojas = rememberPagerState(p.inicio.coerceIn(0, lista.lastIndex)) { lista.size }
+    val hojas = rememberPagerState(remember(p) { p.empezarEn(lista.map { it.id }, p.inicio) }) { lista.size }
+    LaunchedEffect(hojas.settledPage, lista) { p.recordar(hojas.settledPage, lista.getOrNull(hojas.settledPage)?.id) }
     var controles by remember { mutableStateOf(true) }
     val m = lista[hojas.currentPage.coerceIn(0, lista.lastIndex)]
     BarrasDelSistema(controles)
@@ -142,18 +143,23 @@ fun VisorBoveda(modelo: Modelo, p: Pantalla.VerBoveda) {
         LaunchedEffect(Unit) { modelo.pila.remove(p) }
         return
     }
-    val hojas = rememberPagerState(p.inicio.coerceIn(0, lista.lastIndex)) { lista.size }
+    val hojas = rememberPagerState(remember(p) { p.empezarEn(lista.map { it.id }, p.inicio) }) { lista.size }
+    LaunchedEffect(hojas.settledPage, lista) { p.recordar(hojas.settledPage, lista.getOrNull(hojas.settledPage)?.id) }
     var controles by remember { mutableStateOf(true) }
     var borrar by remember { mutableStateOf(false) }
     val e = lista[hojas.currentPage.coerceIn(0, lista.lastIndex)]
-    BarrasDelSistema(controles)
+    AlSalirDelVideo(e.esVideo)
+    if (!e.esVideo) BarrasDelSistema(controles)
     Box(Modifier.fillMaxSize().background(Paleta.Fondo)) {
         HorizontalPager(hojas, Modifier.fillMaxSize(), pageSpacing = 18.dp, key = { lista.getOrNull(it)?.id ?: "$it" }) { i ->
             val x = lista.getOrNull(i) ?: return@HorizontalPager
             if (x.esVideo) {
-                if (hojas.settledPage == i) {
+                if (hojas.settledPage != i) {
+                    Portada(MiniaturaBoveda(x.id))
+                } else {
                     Reproductor(
                         Boveda.uri(x.id), Boveda.Fuente.Fabrica(modelo.boveda), x.nombre, onAtras = { modelo.atras() },
+                        portada = MiniaturaBoveda(x.id),
                         extra = {
                             BotonIcono(Ico.Sacar, "Sacar de la bóveda") { act.acciones.sacarDeBoveda(listOf(x)) }
                             BotonIcono(Ico.Borrar, "Eliminar") { borrar = true }

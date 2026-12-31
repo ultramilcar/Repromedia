@@ -170,6 +170,34 @@ class Recorrido {
         tocar("Girar pantalla")
         SystemClock.sleep(1800)
         foto("12-acostado")
+
+        // Deslizar pasa al siguiente y al anterior, sin perder el giro ni el silencio.
+        val v = Galeria.leer(ctx, true)
+        fun deslizar(desde: Int, hasta: Int) {
+            d.swipe(d.displayWidth * desde / 100, d.displayHeight * 3 / 10, d.displayWidth * hasta / 100, d.displayHeight * 3 / 10, 12)
+            SystemClock.sleep(1500)
+            pausar()
+        }
+        deslizar(75, 20)
+        ver(By.text(v[1].nombre))
+        ver(By.desc("Activar sonido"))
+        assertTrue("se perdió el giro", d.displayWidth > d.displayHeight)
+        foto("28-siguiente-acostado")
+        tocar("Girar pantalla")
+        SystemClock.sleep(1800)
+        deslizar(75, 20)
+        ver(By.text(v[2].nombre))
+        foto("29-siguiente")
+        deslizar(25, 80)
+        ver(By.text(v[1].nombre))
+
+        // Al volver del editor sigue en el mismo video.
+        tocar("Editar: guardar un tramo")
+        ver(By.descStartsWith("Inicio 0:"))
+        d.pressBack()
+        SystemClock.sleep(1200)
+        pausar()
+        ver(By.text(v[1].nombre))
         tocar("Atrás")
         ver(By.text("Recientes"))
     }

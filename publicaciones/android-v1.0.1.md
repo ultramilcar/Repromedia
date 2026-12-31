@@ -1,0 +1,2 @@
+- En los videos ya se puede deslizar a los lados para pasar al siguiente o al anterior, como en las imágenes. Se conservan el giro de la pantalla y el silencio.
+- Al volver de editar, el visor sigue en el mismo video o imagen.

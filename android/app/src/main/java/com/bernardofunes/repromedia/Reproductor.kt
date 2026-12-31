@@ -18,6 +18,8 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +57,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -99,12 +103,33 @@ fun Lamina(player: Player, modifier: Modifier = Modifier) {
     )
 }
 
+/** La miniatura del video mientras se pasa a él o mientras carga. */
+@Composable
+fun Portada(modelo: Any) {
+    AsyncImage(modelo, null, Modifier.fillMaxSize().background(Paleta.Fondo), contentScale = ContentScale.Fit)
+}
+
+/** El giro y el silencio duran mientras se ven videos; al salir, el teléfono vuelve a lo normal. */
+@Composable
+fun AlSalirDelVideo(enVideo: Boolean = true) {
+    val act = LocalActividad.current
+    DisposableEffect(enVideo) {
+        onDispose {
+            if (enVideo) {
+                act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                act.modelo.mudo = false
+            }
+        }
+    }
+}
+
 @Composable
 fun Reproductor(
     uri: Uri,
     fuente: DataSource.Factory?,
     titulo: String,
     onAtras: () -> Unit,
+    portada: Any? = null,
     extra: @Composable RowScope.() -> Unit = {},
 ) {
     val act = LocalActividad.current
@@ -112,12 +137,14 @@ fun Reproductor(
         crearReproductor(act, fuente).apply {
             setMediaItem(MediaItem.fromUri(uri))
             playWhenReady = true
+            volume = if (act.modelo.mudo) 0f else 1f
             prepare()
         }
     }
     var sonando by remember { mutableStateOf(true) }
     var fin by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var conImagen by remember { mutableStateOf(false) }
     var cargando by remember { mutableStateOf(true) }
     var pos by remember { mutableLongStateOf(0L) }
     var dur by remember { mutableLongStateOf(0L) }
@@ -138,6 +165,9 @@ fun Reproductor(
                 cargando = e == Player.STATE_BUFFERING
                 if (fin) controles = true
             }
+            override fun onRenderedFirstFrame() {
+                conImagen = true
+            }
             override fun onPlayerError(e: PlaybackException) {
                 error = when (e.errorCode) {
                     in 3000..3999 -> "Este formato de video no se puede abrir en Android."
@@ -151,7 +181,6 @@ fun Reproductor(
             player.removeListener(oyente)
             player.release()
             act.window.decorView.keepScreenOn = false
-            act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
@@ -177,7 +206,7 @@ fun Reproductor(
     val audio = remember { act.getSystemService(AudioManager::class.java) }
     val volMax = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).toFloat() }
     var volumen by remember { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC) / volMax) }
-    var mudo by remember { mutableStateOf(false) }
+    var mudo by act.modelo::mudo
     var verVolumen by remember { mutableIntStateOf(0) }
     LaunchedEffect(controles) {
         while (controles) { // también refleja los botones físicos
@@ -229,6 +258,7 @@ fun Reproductor(
 
     Box(Modifier.fillMaxSize().background(Paleta.Fondo)) {
         Lamina(player, Modifier.fillMaxSize())
+        if (portada != null && !conImagen && error == null) Portada(portada)
 
         // Un toque: controles. Doble toque: izquierda retrocede y derecha avanza. Deslizar en la derecha: volumen.
         Box(
@@ -436,18 +466,48 @@ fun LineaTiempo(valor: Float, modifier: Modifier = Modifier, descripcion: String
     }
 }
 
-/** Video de la galería, con sus acciones. */
+/** Videos de la galería: se pasa de uno a otro deslizando, igual que las imágenes. */
 @Composable
 fun VistaVideo(modelo: Modelo, p: Pantalla.VerVideo) {
     val act = LocalActividad.current
-    val m = p.medio
-    Reproductor(
-        m.uri, null, m.nombre, onAtras = { modelo.atras() },
-        extra = {
-            BotonIcono(Ico.Tijeras, "Editar: guardar un tramo") { modelo.abrir(Pantalla.EditarVideo(m)) }
-            BotonIcono(Ico.Boveda, "Mover a la bóveda") { modelo.moverABoveda(act, listOf(m)) { modelo.pila.remove(p) } }
-            BotonIcono(Ico.Compartir, "Compartir") { act.acciones.compartir(listOf(m)) }
-            BotonIcono(Ico.Borrar, "Mover a la papelera") { act.acciones.aPapelera(listOf(m)) { modelo.pila.remove(p) } }
-        },
-    )
+    val vivos = modelo.videos
+    val lista = remember(vivos, p) {
+        if (p.lista.size == 1 || vivos.isEmpty()) p.lista else {
+            val ids = vivos.associateBy { it.id }
+            p.lista.mapNotNull { ids[it.id] }
+        }
+    }
+    if (lista.isEmpty()) {
+        LaunchedEffect(Unit) { modelo.pila.remove(p) }
+        return
+    }
+    val hojas = rememberPagerState(remember(p) { p.empezarEn(lista.map { it.id }, p.inicio) }) { lista.size }
+    LaunchedEffect(hojas.settledPage, lista) { p.recordar(hojas.settledPage, lista.getOrNull(hojas.settledPage)?.id) }
+    AlSalirDelVideo()
+    HorizontalPager(
+        hojas, Modifier.fillMaxSize().background(Paleta.Fondo), pageSpacing = 18.dp, key = { lista.getOrNull(it)?.id ?: it },
+    ) { i ->
+        val m = lista.getOrNull(i) ?: return@HorizontalPager
+        // Solo se reproduce el que quedó en pantalla.
+        if (hojas.settledPage != i) {
+            Portada(Miniatura(m))
+        } else {
+            Reproductor(
+                m.uri, null, m.nombre, onAtras = { modelo.atras() }, portada = Miniatura(m),
+                extra = {
+                    BotonIcono(Ico.Tijeras, "Editar: guardar un tramo") { modelo.abrir(Pantalla.EditarVideo(m)) }
+                    BotonIcono(Ico.Boveda, "Mover a la bóveda") { modelo.moverABoveda(act, listOf(m)) { modelo.pila.remove(p) } }
+                    BotonIcono(Ico.Compartir, "Compartir") { act.acciones.compartir(listOf(m)) }
+                    BotonIcono(Ico.Borrar, "Mover a la papelera") { act.acciones.aPapelera(listOf(m)) { modelo.pila.remove(p) } }
+                },
+            )
+        }
+    }
+}
+
+/** Video abierto desde otra aplicación que no está en la galería del teléfono. */
+@Composable
+fun VideoExterno(modelo: Modelo, p: Pantalla.Externo) {
+    AlSalirDelVideo()
+    Reproductor(p.uri, null, "Video", { modelo.atras() })
 }

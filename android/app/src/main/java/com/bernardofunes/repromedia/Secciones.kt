@@ -142,7 +142,7 @@ private fun CeldaFoto(modelo: Modelo, m: Medio, grande: Boolean, medios: List<Me
             ) {
                 when {
                     eligiendo -> modelo.marcar(m)
-                    m.esVideo -> modelo.abrir(Pantalla.VerVideo(m))
+                    m.esVideo -> modelo.abrir(Pantalla.VerVideo(medios, medios.indexOf(m).coerceAtLeast(0)))
                     else -> modelo.abrir(Pantalla.VerImagen(medios, medios.indexOf(m).coerceAtLeast(0)))
                 }
             }

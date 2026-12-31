@@ -25,15 +25,29 @@ enum class Seccion(val titulo: String, val glifo: String) {
     Boveda("Bóveda", Ico.Boveda),
 }
 
+/** Visor donde se pasa de un archivo a otro. Recuerda por cuál iba, para volver ahí después de editar. */
+sealed class Hojeable : Pantalla {
+    var hoja: Int? = null
+    var idActual: Any? = null
+
+    fun empezarEn(ids: List<Any>, inicio: Int): Int =
+        ids.indexOf(idActual).takeIf { it >= 0 } ?: (hoja ?: inicio).coerceIn(0, ids.lastIndex)
+
+    fun recordar(i: Int, id: Any?) {
+        hoja = i
+        idActual = id
+    }
+}
+
 /** Pantallas que se abren encima de las secciones. */
 sealed interface Pantalla {
     data class VerCarpeta(val id: Long, val nombre: String, val video: Boolean) : Pantalla
-    data class VerImagen(val lista: List<Medio>, val inicio: Int) : Pantalla
-    data class VerVideo(val medio: Medio) : Pantalla
+    data class VerImagen(val lista: List<Medio>, val inicio: Int) : Hojeable()
+    data class VerVideo(val lista: List<Medio>, val inicio: Int) : Hojeable()
     data class Externo(val uri: Uri, val video: Boolean) : Pantalla
     data class EditarImagen(val medio: Medio) : Pantalla
     data class EditarVideo(val medio: Medio) : Pantalla
-    data class VerBoveda(val lista: List<Elemento>, val inicio: Int) : Pantalla
+    data class VerBoveda(val lista: List<Elemento>, val inicio: Int) : Hojeable()
     data object Elegir : Pantalla
     data object Papelera : Pantalla
     data object Ajustes : Pantalla
@@ -64,6 +78,9 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     /** La sección muestra su propia barra de acciones. */
     var ocultarBarra by mutableStateOf(false)
+
+    /** El silencio se mantiene al pasar de un video a otro. */
+    var mudo by mutableStateOf(false)
 
     /** Archivos que esperan a que se abra la bóveda para guardarse en ella. */
     var paraBoveda by mutableStateOf<List<Medio>?>(null)

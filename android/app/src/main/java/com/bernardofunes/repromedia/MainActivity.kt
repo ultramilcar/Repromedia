@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         modelo.abrir(
             when {
                 m == null -> Pantalla.Externo(uri, tipo.startsWith("video"))
-                m.esVideo -> Pantalla.VerVideo(m)
+                m.esVideo -> Pantalla.VerVideo(listOf(m), 0)
                 else -> Pantalla.VerImagen(listOf(m), 0)
             },
         )

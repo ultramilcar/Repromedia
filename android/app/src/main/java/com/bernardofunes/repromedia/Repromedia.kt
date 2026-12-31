@@ -62,7 +62,7 @@ private fun Abierta(modelo: Modelo, p: Pantalla) = when (p) {
     is Pantalla.VerCarpeta -> VistaCarpeta(modelo, p)
     is Pantalla.VerImagen -> VisorImagenes(modelo, p)
     is Pantalla.VerVideo -> VistaVideo(modelo, p)
-    is Pantalla.Externo -> if (p.video) Reproductor(p.uri, null, "Video", { modelo.atras() }) else VisorExterno(modelo, p)
+    is Pantalla.Externo -> if (p.video) VideoExterno(modelo, p) else VisorExterno(modelo, p)
     is Pantalla.EditarImagen -> EditorImagen(modelo, p.medio)
     is Pantalla.EditarVideo -> EditorVideo(modelo, p.medio)
     is Pantalla.VerBoveda -> VisorBoveda(modelo, p)
