@@ -94,13 +94,16 @@ antes = videos()
 abrir()
 toca("Video de .*")
 time.sleep(4)
-for _ in range(6):
-    n = [re.findall(r"\d+", v["bounds"]) for v in nodos() if v["content-desc"] == "Editar: guardar un tramo"]
-    if n:
-        x0, y0, x1, y1 = map(int, n[0])
-        adb("shell", "input", "tap", str((x0 + x1) // 2), str((y0 + y1) // 2))
+# Con el video en pausa los controles no se ocultan. El primer toque los muestra y el segundo pausa;
+# si ya estaban a la vista, en la siguiente vuelta se prueba con uno solo.
+w, h = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size").decode())[-1])
+for i in range(8):
+    for _ in range(2 - i % 2):
+        adb("shell", "input", "tap", str(w // 2), str(h // 2))
+        time.sleep(.7)
+    if any(v["content-desc"] == "Reproducir" for v in nodos()):
         break
-    adb("shell", "input", "tap", "540", "500")
+toca("Editar: guardar un tramo")
 toca("Guardar copia")
 fin = time.time() + 60
 while not videos() - antes and time.time() < fin:

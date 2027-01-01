@@ -345,7 +345,8 @@ class Recorrido {
         if (d.hasObject(By.desc("Atrás"))) d.pressBack()
         tocar("Ajustes")
         tocarTexto("Papelera")
-        SystemClock.sleep(1500)
+        ver(By.text("Papelera"))
+        ver(By.descStartsWith("Imagen de "), 20_000)
         foto("25-papelera")
         assertTrue("la papelera no muestra lo eliminado", d.hasObject(By.descStartsWith("Imagen de ")))
     }
