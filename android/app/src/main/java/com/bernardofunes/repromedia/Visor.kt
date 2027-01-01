@@ -101,7 +101,7 @@ fun ControlesVisor(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                         .background(Brush.verticalGradient(0f to Paleta.Fondo.copy(alpha = 0f), .55f to Paleta.Fondo.copy(alpha = .6f), 1f to Paleta.Fondo.copy(alpha = .85f)))
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                        .padding(start = 52.dp, end = 52.dp, top = 40.dp, bottom = 14.dp),
+                        .padding(start = 52.dp, end = 52.dp, top = 40.dp, bottom = 18.dp),
                     horizontalArrangement = if (abajo.size == 1) Arrangement.Center else Arrangement.SpaceBetween,
                 ) {
                     abajo.forEach { a -> BotonIcono(a.glifo, a.nombre, tam = 26.dp, caja = 50.dp, onToque = a.hacer) }

@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -340,7 +341,7 @@ fun Reproductor(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                         .background(Brush.verticalGradient(0f to Paleta.Fondo.copy(alpha = 0f), .5f to Paleta.Fondo.copy(alpha = .6f), 1f to Paleta.Fondo.copy(alpha = .85f)))
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                        .padding(start = 22.dp, end = 22.dp, top = 40.dp, bottom = 8.dp),
+                        .padding(start = 22.dp, end = 22.dp, top = 40.dp, bottom = 14.dp),
                 ) {
                     val v = if (mudo) 0f else volumen
                     val altavoz = if (v == 0f) Ico.Silencio else if (v < .5f) Ico.VolumenBajo else Ico.Volumen
@@ -362,7 +363,12 @@ fun Reproductor(
                         arrastre = null
                         toques++
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Los iconos llegan al mismo borde que la línea: su área de toque es más ancha que el dibujo.
+                    Row(Modifier.layout { m, c ->
+                        val extra = 11.dp.roundToPx()
+                        val q = m.measure(c.copy(maxWidth = c.maxWidth + extra, minWidth = 0))
+                        layout(c.maxWidth, q.height) { q.placeRelative(0, 0) }
+                    }, verticalAlignment = Alignment.CenterVertically) {
                         Texto("${textoTiempo((f * dur).toLong())} / ${textoTiempo(dur)}", Modifier.weight(1f), tam = 13.5.sp, lineas = 1)
                         BotonIcono(altavoz, "Volumen") {
                             volumenAbierto = !volumenAbierto
@@ -370,7 +376,7 @@ fun Reproductor(
                         }
                         if (onEditar != null) BotonIcono(Ico.Lapiz, "Editar: guardar un tramo", onToque = onEditar)
                         val acostado = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                        BotonIcono(Ico.Completa, if (acostado) "Salir de pantalla completa" else "Pantalla completa", Modifier.offset(x = 11.dp)) {
+                        BotonIcono(Ico.Completa, if (acostado) "Salir de pantalla completa" else "Pantalla completa") {
                             act.requestedOrientation =
                                 if (acostado) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                             toques++
