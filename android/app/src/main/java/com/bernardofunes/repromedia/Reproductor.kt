@@ -93,8 +93,8 @@ fun Lamina(player: Player, modifier: Modifier = Modifier) {
             PlayerView(c).apply {
                 useController = false
                 layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-                setShutterBackgroundColor(0xFF222222.toInt())
-                setBackgroundColor(0xFF222222.toInt())
+                setShutterBackgroundColor(0xFF1E1E1E.toInt())
+                setBackgroundColor(0xFF1E1E1E.toInt())
             }
         },
         modifier = modifier,

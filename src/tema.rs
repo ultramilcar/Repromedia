@@ -4,8 +4,8 @@ use eframe::egui::{
     Response, Sense, Shadow, Shape, Stroke, StrokeKind, TextureId, Ui, Vec2, pos2, vec2,
 };
 
-pub const FONDO: Color32 = Color32::from_rgb(0x22, 0x22, 0x22);
-pub const PANEL: Color32 = Color32::from_rgb(0x2E, 0x2E, 0x2E);
+pub const FONDO: Color32 = Color32::from_rgb(0x1E, 0x1E, 0x1E);
+pub const PANEL: Color32 = Color32::from_rgb(0x2A, 0x2A, 0x2A);
 pub const RELIEVE: Color32 = Color32::from_rgb(0x55, 0x55, 0x55);
 pub const GRIS: Color32 = Color32::from_rgb(0x85, 0x85, 0x85);
 pub const SUAVE: Color32 = Color32::from_rgb(0xB5, 0xB5, 0xB5);

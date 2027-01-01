@@ -234,7 +234,7 @@ mod win {
             let _ = DwmSetWindowAttribute(h, a, &v as *const u32 as *const _, 4);
         };
         fijar(DWMWA_USE_IMMERSIVE_DARK_MODE, 1);
-        fijar(DWMWA_CAPTION_COLOR, 0x00222222);
+        fijar(DWMWA_CAPTION_COLOR, 0x001E1E1E);
         fijar(DWMWA_BORDER_COLOR, 0x00453725);
         fijar(DWMWA_TEXT_COLOR, 0x00ABA89B);
     }
