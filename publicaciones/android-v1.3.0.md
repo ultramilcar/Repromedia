@@ -1,0 +1,2 @@
+- Reproductor de video y visor de imágenes más limpios: solo iconos sobre la imagen, sin paneles. Lo que se usa menos está en el menú de los tres puntos.
+- Fondo en gris carbón #1E1E1E, un poco más oscuro, también en el icono.

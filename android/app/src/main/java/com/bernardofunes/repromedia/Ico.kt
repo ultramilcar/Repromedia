@@ -45,4 +45,8 @@ object Ico {
     const val Hecho = "\uE02C"
     const val Sacar = "\uE02D"
     const val Llave = "\uE02E"
+    const val Volver = "\uE037"
+    const val Menu = "\uE038"
+    const val Completa = "\uE039"
+    const val Lapiz = "\uE03A"
 }

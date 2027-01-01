@@ -169,16 +169,17 @@ class Recorrido {
                 doble(x)
             }
         }
-        val adelante = "0:(1[5-9]|[23]\\d)"
+        val adelante = "0:(1[5-9]|[23]\\d) / .*"
         insistir(c.x, adelante)
         ver(By.text(java.util.regex.Pattern.compile(adelante))) // avanzó 15 segundos o más
         doble(d.displayWidth / 5)
-        insistir(d.displayWidth / 5, "0:0\\d")
-        ver(By.text(java.util.regex.Pattern.compile("0:0\\d"))) // y los retrocedió
+        insistir(d.displayWidth / 5, "0:0\\d / .*")
+        ver(By.text(java.util.regex.Pattern.compile("0:0\\d / .*"))) // y los retrocedió
+        tocar("Volumen")
         tocar("Silenciar")
         ver(By.desc("Activar sonido"))
         foto("11-silencio")
-        tocar("Girar pantalla")
+        tocar("Pantalla completa")
         SystemClock.sleep(1800)
         foto("12-acostado")
 
@@ -190,17 +191,18 @@ class Recorrido {
             pausar()
         }
         deslizar(75, 20)
-        ver(By.text(v[1].nombre))
+        ver(By.text(v[1].nombre.substringBeforeLast('.')))
+        tocar("Volumen")
         ver(By.desc("Activar sonido"))
         assertTrue("se perdió el giro", d.displayWidth > d.displayHeight)
         foto("28-siguiente-acostado")
-        tocar("Girar pantalla")
+        tocar("Salir de pantalla completa")
         SystemClock.sleep(1800)
         deslizar(75, 20)
-        ver(By.text(v[2].nombre))
+        ver(By.text(v[2].nombre.substringBeforeLast('.')))
         foto("29-siguiente")
         deslizar(25, 80)
-        ver(By.text(v[1].nombre))
+        ver(By.text(v[1].nombre.substringBeforeLast('.')))
 
         // Al volver del editor sigue en el mismo video.
         tocar("Editar: guardar un tramo")
@@ -208,7 +210,7 @@ class Recorrido {
         d.pressBack()
         SystemClock.sleep(1200)
         pausar()
-        ver(By.text(v[1].nombre))
+        ver(By.text(v[1].nombre.substringBeforeLast('.')))
         tocar("Atrás")
         ver(By.text("Recientes"))
     }
@@ -216,6 +218,8 @@ class Recorrido {
     @Test
     fun c_editorDeVideo() {
         todos(By.descStartsWith("Video de ")).first().click()
+        SystemClock.sleep(1000)
+        pausar()
         tocar("Editar: guardar un tramo")
         SystemClock.sleep(2500)
         foto("13-tramo")
@@ -257,6 +261,11 @@ class Recorrido {
         tocar("Videos")
         SystemClock.sleep(900)
         todos(By.descStartsWith("Video de "))[1].click()
+        SystemClock.sleep(1000)
+        pausar()
+        tocar("Más opciones")
+        ver(By.desc("Mover a la bóveda"))
+        foto("33-menu")
         tocar("Mover a la bóveda")
         ver(By.text("Escriba su PIN"))
         pin("1111")
@@ -274,7 +283,7 @@ class Recorrido {
         SystemClock.sleep(2500)
         pausar()
         foto("21-video-boveda")
-        assertTrue("el video cifrado no avanza", d.hasObject(By.text(java.util.regex.Pattern.compile("0:0[1-9]"))))
+        assertTrue("el video cifrado no avanza", d.hasObject(By.text(java.util.regex.Pattern.compile("0:0[1-9] / .*"))))
         tocar("Atrás")
         SystemClock.sleep(500)
         todos(By.desc("Imagen protegida")).first().click()
@@ -326,6 +335,9 @@ class Recorrido {
         tocarTexto("Recientes")
         SystemClock.sleep(900)
         todos(By.descStartsWith("Imagen de ")).first().click()
+        tocar("Más opciones")
+        ver(By.desc("Eliminar"))
+        foto("34-menu-imagen")
         tocar("Eliminar")
         permitir()
         ver(By.textContains("a la papelera"))

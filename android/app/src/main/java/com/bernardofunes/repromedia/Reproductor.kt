@@ -130,7 +130,9 @@ fun Reproductor(
     titulo: String,
     onAtras: () -> Unit,
     portada: Any? = null,
-    extra: @Composable RowScope.() -> Unit = {},
+    detalles: List<String> = emptyList(),
+    menu: List<AccionVisor> = emptyList(),
+    onEditar: (() -> Unit)? = null,
 ) {
     val act = LocalActividad.current
     val player = remember(uri) {
@@ -150,6 +152,8 @@ fun Reproductor(
     var dur by remember { mutableLongStateOf(0L) }
     var arrastre by remember { mutableStateOf<Float?>(null) }
     var controles by remember { mutableStateOf(true) }
+    var menuAbierto by remember { mutableStateOf(false) }
+    var volumenAbierto by remember { mutableStateOf(false) }
     var toques by remember { mutableIntStateOf(0) } // reinicia la cuenta para ocultar los controles
 
     DisposableEffect(player) {
@@ -194,8 +198,9 @@ fun Reproductor(
             delay(if (player.isPlaying) 120 else 260)
         }
     }
-    LaunchedEffect(controles, sonando, toques, arrastre == null) {
-        if (controles && sonando && arrastre == null) {
+    LaunchedEffect(controles, sonando, toques, arrastre == null, menuAbierto) {
+        if (!controles) volumenAbierto = false
+        if (controles && sonando && arrastre == null && !menuAbierto) {
             delay(3200)
             controles = false
         }
@@ -313,42 +318,40 @@ fun Reproductor(
 
         AnimatedVisibility(controles, enter = fadeIn(tween(150)), exit = fadeOut(tween(200))) {
             Box(Modifier.fillMaxSize()) {
-                // Arriba
-                Row(
-                    Modifier.fillMaxWidth()
-                        .background(Brush.verticalGradient(.2f to Paleta.Fondo.copy(alpha = .8f), 1f to Paleta.Fondo.copy(alpha = 0f)))
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                        .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 26.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BotonIcono(Ico.Atras, "Atrás", onToque = onAtras)
-                    Texto(titulo, Modifier.weight(1f).padding(horizontal = 6.dp), tam = 14.sp, peso = FontWeight.Medium, lineas = 1)
-                    extra()
-                }
+                // Un velo parejo y leve: los iconos se leen también sobre videos claros.
+                Box(Modifier.fillMaxSize().background(Paleta.Fondo.copy(alpha = .22f)))
+                FilaSuperior(titulo.substringBeforeLast('.'), onAtras, if (menu.isEmpty()) null else ({ menuAbierto = true }))
                 // Centro
                 if (error == null) {
-                    Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(30.dp), verticalAlignment = Alignment.CenterVertically) {
-                        BotonSalto(false) { saltar(false, false) }
+                    Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BotonIcono(Ico.Retroceder, "Retroceder 15 segundos", tam = 42.dp, caja = 64.dp) { saltar(false, false) }
                         Box(
-                            Modifier.size(76.dp).toque(descripcion = if (fin) "Repetir" else if (sonando) "Pausar" else "Reproducir") { alternar() }
-                                .clip(CircleShape).background(Paleta.Claro),
+                            Modifier.size(76.dp).toque(descripcion = if (fin) "Repetir" else if (sonando) "Pausar" else "Reproducir") { alternar() },
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (cargando && sonando && !fin) Girando(30.dp, Paleta.Fondo)
-                            else Icono(if (fin) Ico.Repetir else if (sonando) Ico.Pausa else Ico.Reproducir, 34.dp, Paleta.Fondo, lleno = !fin)
+                            if (cargando && sonando && !fin) Girando(40.dp, Paleta.Claro)
+                            else Icono(if (fin) Ico.Repetir else if (sonando) Ico.Pausa else Ico.Reproducir, 54.dp, lleno = !fin)
                         }
-                        BotonSalto(true) { saltar(true, false) }
+                        BotonIcono(Ico.Adelantar, "Avanzar 15 segundos", tam = 42.dp, caja = 64.dp) { saltar(true, false) }
                     }
                 }
-                // Abajo
+                // Abajo: una línea fina, el tiempo y tres iconos.
                 Column(
-                    Modifier.align(Alignment.BottomCenter)
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .background(Brush.verticalGradient(0f to Paleta.Fondo.copy(alpha = 0f), .5f to Paleta.Fondo.copy(alpha = .6f), 1f to Paleta.Fondo.copy(alpha = .85f)))
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                        .padding(horizontal = 14.dp, vertical = 12.dp).widthIn(max = 760.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp)).background(Paleta.Panel.copy(alpha = .94f)).borde(RoundedCornerShape(26.dp)).padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
+                        .padding(start = 22.dp, end = 22.dp, top = 40.dp, bottom = 8.dp),
                 ) {
+                    val v = if (mudo) 0f else volumen
+                    val altavoz = if (v == 0f) Ico.Silencio else if (v < .5f) Ico.VolumenBajo else Ico.Volumen
+                    AnimatedVisibility(volumenAbierto, Modifier.align(Alignment.End), enter = fadeIn(tween(140)), exit = fadeOut(tween(140))) {
+                        Row(Modifier.width(230.dp), verticalAlignment = Alignment.CenterVertically) {
+                            BotonIcono(if (mudo) Ico.Silencio else Ico.Volumen, if (mudo) "Activar sonido" else "Silenciar", tam = 21.dp) { silenciar() }
+                            LineaTiempo(v, Modifier.weight(1f), "Nivel de volumen", onArrastre = { ponerVolumen(it) }) { ponerVolumen(it) }
+                        }
+                    }
                     val f = arrastre ?: if (dur > 0) pos.toFloat() / dur else 0f
-                    LineaTiempo(f, Modifier.padding(end = 8.dp), "Línea de tiempo", onArrastre = {
+                    LineaTiempo(f, descripcion = "Línea de tiempo", onArrastre = {
                         arrastre = it
                         player.setSeekParameters(SeekParameters.CLOSEST_SYNC)
                         player.seekTo((it * dur).toLong())
@@ -359,21 +362,15 @@ fun Reproductor(
                         arrastre = null
                         toques++
                     }
-                    Row(Modifier.padding(end = 8.dp)) {
-                        Texto(textoTiempo((f * dur).toLong()), tam = 12.sp, peso = FontWeight.Medium)
-                        Spacer(Modifier.weight(1f))
-                        Texto(textoTiempo(dur), tam = 12.sp, color = Paleta.Suave)
-                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val v = if (mudo) 0f else volumen
-                        BotonIcono(
-                            if (v == 0f) Ico.Silencio else if (v < .5f) Ico.VolumenBajo else Ico.Volumen,
-                            if (mudo) "Activar sonido" else "Silenciar", Modifier.offset(x = (-12).dp),
-                        ) { silenciar() }
-                        LineaTiempo(v, Modifier.offset(x = (-8).dp).width(130.dp), "Volumen", onArrastre = { ponerVolumen(it) }) { ponerVolumen(it) }
-                        Spacer(Modifier.weight(1f))
+                        Texto("${textoTiempo((f * dur).toLong())} / ${textoTiempo(dur)}", Modifier.weight(1f), tam = 13.5.sp, lineas = 1)
+                        BotonIcono(altavoz, "Volumen") {
+                            volumenAbierto = !volumenAbierto
+                            toques++
+                        }
+                        if (onEditar != null) BotonIcono(Ico.Lapiz, "Editar: guardar un tramo", onToque = onEditar)
                         val acostado = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                        BotonIcono(Ico.Rotar, "Girar pantalla") {
+                        BotonIcono(Ico.Completa, if (acostado) "Salir de pantalla completa" else "Pantalla completa", Modifier.offset(x = 11.dp)) {
                             act.requestedOrientation =
                                 if (acostado) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                             toques++
@@ -382,6 +379,7 @@ fun Reproductor(
                 }
             }
         }
+        if (menuAbierto) MenuVisor(detalles, menu) { menuAbierto = false }
     }
 }
 
@@ -399,17 +397,6 @@ private fun MediaLuna(derecha: Boolean) = GenericShape { s, _ ->
         lineTo(0f, s.height)
     }
     close()
-}
-
-@Composable
-private fun BotonSalto(adelante: Boolean, onToque: () -> Unit) {
-    Box(
-        Modifier.size(58.dp).toque(descripcion = if (adelante) "Avanzar 15 segundos" else "Retroceder 15 segundos", onToque = onToque)
-            .clip(CircleShape).background(Paleta.Fondo.copy(alpha = .8f)).borde(color = Paleta.Gris),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icono(if (adelante) Ico.Adelantar else Ico.Retroceder, 32.dp)
-    }
 }
 
 @Composable
@@ -456,12 +443,12 @@ fun LineaTiempo(valor: Float, modifier: Modifier = Modifier, descripcion: String
                 }
             },
     ) {
-        val g = 4.dp.toPx()
+        val g = 3.dp.toPx()
         val y = size.height / 2
         val x = size.width * valor.coerceIn(0f, 1f)
-        drawRoundRect(Paleta.Gris, Offset(0f, y - g / 2), Size(size.width, g), CornerRadius(g))
+        drawRoundRect(Paleta.Claro.copy(alpha = .35f), Offset(0f, y - g / 2), Size(size.width, g), CornerRadius(g))
         drawRoundRect(Paleta.Claro, Offset(0f, y - g / 2), Size(x, g), CornerRadius(g))
-        drawCircle(Paleta.Claro, 7.5.dp.toPx(), Offset(x.coerceIn(7.5.dp.toPx(), size.width - 7.5.dp.toPx()), y))
+        drawCircle(Paleta.Claro, 6.5.dp.toPx(), Offset(x.coerceIn(6.5.dp.toPx(), size.width - 6.5.dp.toPx()), y))
     }
 }
 
@@ -493,12 +480,13 @@ fun VistaVideo(modelo: Modelo, p: Pantalla.VerVideo) {
         } else {
             Reproductor(
                 m.uri, null, m.nombre, onAtras = { modelo.atras() }, portada = Miniatura(m),
-                extra = {
-                    BotonIcono(Ico.Tijeras, "Editar: guardar un tramo") { modelo.abrir(Pantalla.EditarVideo(m)) }
-                    BotonIcono(Ico.Boveda, "Mover a la bóveda") { modelo.moverABoveda(act, listOf(m)) { modelo.pila.remove(p) } }
-                    BotonIcono(Ico.Compartir, "Compartir") { act.acciones.compartir(listOf(m)) }
-                    BotonIcono(Ico.Borrar, "Mover a la papelera") { act.acciones.aPapelera(listOf(m)) { modelo.pila.remove(p) } }
-                },
+                detalles = listOf(textoFecha(fechaDe(m.tomado))),
+                menu = listOf(
+                    AccionVisor(Ico.Compartir, "Compartir") { act.acciones.compartir(listOf(m)) },
+                    AccionVisor(Ico.Boveda, "Mover a la bóveda") { modelo.moverABoveda(act, listOf(m)) { modelo.pila.remove(p) } },
+                    AccionVisor(Ico.Borrar, "Eliminar") { act.acciones.aPapelera(listOf(m)) { modelo.pila.remove(p) } },
+                ),
+                onEditar = { modelo.abrir(Pantalla.EditarVideo(m)) },
             )
         }
     }
@@ -507,6 +495,10 @@ fun VistaVideo(modelo: Modelo, p: Pantalla.VerVideo) {
 /** Video abierto desde otra aplicación que no está en la galería del teléfono. */
 @Composable
 fun VideoExterno(modelo: Modelo, p: Pantalla.Externo) {
+    val act = LocalActividad.current
     AlSalirDelVideo()
-    Reproductor(p.uri, null, "Video", { modelo.atras() })
+    Reproductor(
+        p.uri, null, "Video", { modelo.atras() },
+        menu = listOf(AccionVisor(Ico.Compartir, "Compartir") { act.acciones.compartirUris(listOf(p.uri), "video/*") }),
+    )
 }

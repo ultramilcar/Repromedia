@@ -42,6 +42,7 @@ I = [
     ("ArrowExpand01", None, "CORNERS_OUT"), ("ArrowShrink02", None, "CORNERS_IN"), ("SearchAdd", None, "MAGNIFYING_GLASS_PLUS"),
     ("SearchMinus", None, "MAGNIFYING_GLASS_MINUS"), ("Playlist02", None, "PLAYLIST"), ("Location01", None, "MAP_PIN"),
     ("MusicNote03", None, "MUSIC_NOTES"), ("Subtitle", None, "SUBTITLES"),
+    ("ArrowLeft02", "Volver", None), ("MoreVertical", "Menu", None), ("FullScreen", "Completa", None), ("PencilIcon", "Lapiz", None),
 ]
 RELLENOS = {"Play", "Pause", "Stop", "Previous", "Next"}
 PROPIOS = {"borrado": ["M8.2 5.5H18C19.93 5.5 21.5 7.07 21.5 9V15C21.5 16.93 19.93 18.5 18 18.5H8.2C7.1 18.5 6.1 18 5.4 17.2L2.9 13.9C2 12.8 2 11.2 2.9 10.1L5.4 6.8C6.1 6 7.1 5.5 8.2 5.5Z",
@@ -52,7 +53,7 @@ def trazos(n):
     if n in PROPIOS:
         return [(d, False, True) for d in PROPIOS[n]]
     r = []
-    for tipo, at in re.findall(r'\["(\w+)", \{(.*?)\}\]', (FUENTE / f"{n}Icon.js").read_text()):
+    for tipo, at in re.findall(r'\["(\w+)", \{(.*?)\}\]', (FUENTE / f"{n.removesuffix('Icon')}Icon.js").read_text()):
         a = dict(re.findall(r'(\w+): "([^"]*)"', at))
         if tipo == "path":
             d = a["d"]

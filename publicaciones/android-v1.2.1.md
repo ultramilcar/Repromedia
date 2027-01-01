@@ -1,1 +1,0 @@
-- Fondo en gris carbón #1E1E1E, un poco más oscuro, también en los iconos.
