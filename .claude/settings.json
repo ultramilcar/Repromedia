@@ -78,12 +78,20 @@
         "source": "github",
         "repo": "anthropics/claude-plugins-official"
       }
+    },
+    "taste-skill": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/Leonxlnx/taste-skill.git",
+        "ref": "v2.6.0"
+      }
     }
   },
   "enabledPlugins": {
     "ponytail@ponytail": true,
     "egm@egm": true,
     "unslop@heydamir": true,
-    "claude-code-setup@claude-plugins-official": true
+    "claude-code-setup@claude-plugins-official": true,
+    "taste-skill@taste-skill": true
   }
 }
